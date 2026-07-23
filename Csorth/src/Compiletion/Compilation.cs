@@ -4,6 +4,8 @@ namespace Csorth.src.Compiletion
 {
     public static class Compilation
     {
+        const int MemCapacity = 640_000;
+
         public static void CompileProgram(List<(Op, ulong?)> program, string outFilePath)
         {
             using var outFile = new StreamWriter(outFilePath, append: false);
@@ -206,16 +208,38 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
+                    case Op.Mem:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- mem --
+                                push mem
+                            """
+                        );
+                        break;
+                    }
+                    case Op.Load:
+                    {
+                        break;
+                    }
                     default:
                         throw new UnreachableException();
                 }
             }
+            // exit
             outFile.WriteLine(
                 $"""
                     ;; -- exit --
                     sub rsp, 28h
                     mov ecx, 0
                     call ExitProcess
+                """
+            );
+            // bss
+            outFile.WriteLine(
+                $"""
+                segment .bss
+                mem: resb {MemCapacity}
                 """
             );
         }

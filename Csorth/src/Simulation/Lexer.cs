@@ -10,7 +10,7 @@
                 var (line, row) in File.ReadLines(filePath).Select((str, index) => (str, index))
             )
             {
-                foreach (var (word, col) in LexLine(line))
+                foreach (var (word, col) in LexLine(line.Split("//")[0]))
                 {
                     yield return (filePath, row, col, word);
                 }

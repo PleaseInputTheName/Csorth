@@ -13,7 +13,7 @@
                     return (Op.Plus, null);
                 case "-":
                     return (Op.Minus, null);
-                case ".":
+                case "dump":
                     return (Op.Dump, null);
                 case "=":
                     return (Op.Equal, null);
@@ -31,6 +31,12 @@
                     return (Op.While, null);
                 case "do":
                     return (Op.Do, null);
+                case "mem":
+                    return (Op.Mem, null);
+                case ".":
+                    return (Op.Store, null);
+                case ",":
+                    return (Op.Load, null);
                 default:
                     try
                     {

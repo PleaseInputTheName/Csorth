@@ -123,6 +123,11 @@ namespace Csorth.src.Simulation
                         }
                         break;
                     }
+                    case Op.Mem:
+                    {
+                        break;
+                        // TODO: control mem
+                    }
                     default:
                     {
                         throw new UnreachableException();

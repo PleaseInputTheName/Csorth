@@ -14,6 +14,9 @@
         Gt,
         While,
         Do,
+        Mem,
+        Load,
+        Store,
         Count,
     }
 }
