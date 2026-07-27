@@ -6,42 +6,62 @@ namespace Csorth.src.Compiletion
     {
         const int MemCapacity = 640_000;
 
-        public static void CompileProgram(List<(Op, ulong?)> program, string outFilePath)
+        public static void CompileProgram(List<(Operations, ulong?)> program, string outFilePath)
         {
+            Console.WriteLine($"[INFO] Generating {outFilePath}");
             using var outFile = new StreamWriter(outFilePath, append: false);
             outFile.WriteLine(
-                """
+                $"""
                 bits 64
-                extern ExitProcess, __imp__write
+
+                extern ExitProcess
+                extern __imp__write
+
+                global _start
+
+                section .data
+                next_line:
+                    db 10
+
+                section .bss
+                mem:
+                    resb {MemCapacity}
+
                 section .text
                 dump:
-                    sub     rsp, 72
-                    lea     r9, [rsp + 63]
-                    mov     byte [rsp + 63], 10
-                    mov     r8d, 1
-                    movabs  r10, -3689348814741910323
+                    sub rsp, 72
+                    lea r9, [rsp + 63]
+                    mov byte [rsp + 63], 10
+                    mov r8d, 1
+                    movabs r10, -3689348814741910323
                 .LBB0_1:
-                    mov     rax, rcx
-                    mul     r10
-                    shr     rdx, 3
-                    lea     eax, [rdx + rdx]
-                    lea     eax, [rax + 4*rax]
-                    mov     r11d, ecx
-                    sub     r11d, eax
-                    or      r11b, 48
-                    mov     byte [r9 - 1], r11b
-                    dec     r9
-                    inc     r8d
-                    cmp     rcx, 9
-                    mov     rcx, rdx
-                    ja      .LBB0_1
-                    mov     ecx, 1
-                    mov     rdx, r9
-                    call    [rel __imp__write]
+                    mov rax, rcx
+                    mul r10
+                    shr rdx, 3
+                    lea eax, [rdx + rdx]
+                    lea eax, [rax + 4*rax]
+                    mov r11d, ecx
+                    sub r11d, eax
+                    or  r11b, 48
+                    mov byte [r9 - 1], r11b
+                    dec r9
+                    inc r8d
+                    cmp rcx, 9
+                    mov rcx, rdx
+                    ja  .LBB0_1
+                    mov ecx, 1
+                    mov rdx, r9
+                    push rbp
+                    mov rbp, rsp
+                    and rsp, -16
+                    sub rsp, 32
+                    call [rel __imp__write]
+                    mov rsp, rbp
+                    pop rbp
                     nop
-                    add     rsp, 72
+                    add rsp, 72
                     ret
-                global _start
+
                 _start:
                 """
             );
@@ -51,7 +71,7 @@ namespace Csorth.src.Compiletion
                 outFile.WriteLine($"addr_{ip}:");
                 switch (op.Item1)
                 {
-                    case Op.Push:
+                    case Operations.Push:
                     {
                         outFile.WriteLine(
                             $"""
@@ -61,7 +81,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Plus:
+                    case Operations.Plus:
                     {
                         outFile.WriteLine(
                             """
@@ -74,7 +94,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Minus:
+                    case Operations.Minus:
                     {
                         outFile.WriteLine(
                             """
@@ -87,18 +107,72 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Dump:
+                    case Operations.Shr:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- shr --
+                                pop rcx
+                                pop rbx
+                                shr rbx, cl
+                                push rbx
+                            """);
+                        break;
+                    }
+                    case Operations.Shl:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- shl --
+                                pop rcx
+                                pop rbx
+                                shl rbx, cl
+                                push rbx
+                            """);
+                        break;
+                    }
+                    case Operations.Bor:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- bor --
+                                pop rax
+                                pop rbx
+                                or rbx, rax
+                                push rbx
+                            """);
+                        break;
+                    }
+                    case Operations.Band:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- band --
+                                pop rax
+                                pop rbx
+                                and rbx, rax
+                                push rbx
+                            """);
+                        break;
+                    }
+                    case Operations.Dump:
                     {
                         outFile.WriteLine(
                             """
                                 ;; -- dump --
                                 pop rcx
+                                push rbp
+                                mov rbp, rsp
+                                and rsp, -16
+                                sub rsp, 32
                                 call dump
+                                mov rsp, rbp
+                                pop rbp
                             """
                         );
                         break;
                     }
-                    case Op.Equal:
+                    case Operations.Equal:
                     {
                         outFile.WriteLine(
                             """
@@ -114,7 +188,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.If:
+                    case Operations.If:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -130,7 +204,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Else:
+                    case Operations.Else:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -145,7 +219,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.End:
+                    case Operations.End:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -159,7 +233,7 @@ namespace Csorth.src.Compiletion
                         outFile.WriteLine($"addr_{ip + 1}:");
                         break;
                     }
-                    case Op.Dup:
+                    case Operations.Dup:
                     {
                         outFile.WriteLine(
                             """
@@ -171,7 +245,7 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Gt:
+                    case Operations.Gt:
                     {
                         outFile.WriteLine(
                             """
@@ -187,12 +261,12 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.While:
+                    case Operations.While:
                     {
                         outFile.WriteLine("    ;; -- while --");
                         break;
                     }
-                    case Op.Do:
+                    case Operations.Do:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -208,18 +282,72 @@ namespace Csorth.src.Compiletion
                         );
                         break;
                     }
-                    case Op.Mem:
+                    case Operations.Mem:
                     {
                         outFile.WriteLine(
                             """
                                 ;; -- mem --
-                                push mem
+                                lea rax, [rel mem]
+                                push rax
                             """
                         );
                         break;
                     }
-                    case Op.Load:
+                    case Operations.Load:
                     {
+                        outFile.WriteLine(
+                            """
+                                ;; -- load --
+                                pop rax
+                                xor rbx, rbx
+                                mov bl, [rax]
+                                push rbx
+                            """
+                        );
+                        break;
+                    }
+                    case Operations.Store:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- store --
+                                pop rbx
+                                pop rax
+                                mov [rax], bl
+                            """
+                        );
+                        break;
+                    }
+                    case Operations.Write:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- write --
+                                pop r8
+                                pop rdx
+                                pop rcx
+                                push rbp
+                                mov rbp, rsp
+                                and rsp, -16
+                                sub rsp, 32
+                                call [rel __imp__write]
+                                mov rsp, rbp
+                                pop rbp
+                            """);
+                        break;
+                    }
+                    case Operations.Dup2:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- 2dup --
+                                pop rbx
+                                pop rax
+                                push rax
+                                push rbx
+                                push rax
+                                push rbx
+                            """);
                         break;
                     }
                     default:
@@ -230,16 +358,14 @@ namespace Csorth.src.Compiletion
             outFile.WriteLine(
                 $"""
                     ;; -- exit --
-                    sub rsp, 28h
-                    mov ecx, 0
+                    push rbp
+                    mov rbp, rsp
+                    and rsp, -16
+                    sub rsp, 32
+                    mov rcx, 0
                     call ExitProcess
-                """
-            );
-            // bss
-            outFile.WriteLine(
-                $"""
-                segment .bss
-                mem: resb {MemCapacity}
+                    mov rsp, rbp
+                    pop rbp
                 """
             );
         }

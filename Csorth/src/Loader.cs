@@ -4,9 +4,9 @@ namespace Csorth.src
 {
     public static class Loader
     {
-        public static List<(Op, ulong?)> LoadProgramFromFile(string filePath)
+        public static List<(Operations, ulong?)> LoadProgramFromFile(string filePath)
         {
-            var res = new List<(Op, ulong?)>();
+            var res = new List<(Operations, ulong?)>();
             if (!Path.Exists(filePath))
             {
                 throw new FileNotFoundException($"ERROR: could not load file {filePath}");

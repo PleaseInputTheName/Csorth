@@ -2,7 +2,7 @@
 {
     public static class Parser
     {
-        public static (Op, ulong?) ParseTokenAsOp(
+        public static (Operations, ulong?) ParseTokenAsOp(
             (string filePath, int row, int col, string word) token
         )
         {
@@ -10,37 +10,41 @@
             switch (word)
             {
                 case "+":
-                    return (Op.Plus, null);
+                    return (Operations.Plus, null);
                 case "-":
-                    return (Op.Minus, null);
+                    return (Operations.Minus, null);
                 case "dump":
-                    return (Op.Dump, null);
+                    return (Operations.Dump, null);
                 case "=":
-                    return (Op.Equal, null);
+                    return (Operations.Equal, null);
                 case "if":
-                    return (Op.If, null);
+                    return (Operations.If, null);
                 case "end":
-                    return (Op.End, null);
+                    return (Operations.End, null);
                 case "else":
-                    return (Op.Else, null);
+                    return (Operations.Else, null);
                 case "dup":
-                    return (Op.Dup, null);
+                    return (Operations.Dup, null);
                 case ">":
-                    return (Op.Gt, null);
+                    return (Operations.Gt, null);
                 case "while":
-                    return (Op.While, null);
+                    return (Operations.While, null);
                 case "do":
-                    return (Op.Do, null);
+                    return (Operations.Do, null);
                 case "mem":
-                    return (Op.Mem, null);
+                    return (Operations.Mem, null);
                 case ".":
-                    return (Op.Store, null);
+                    return (Operations.Store, null);
                 case ",":
-                    return (Op.Load, null);
+                    return (Operations.Load, null);
+                case "write":
+                    return (Operations.Write, null);
+                case "2dup":
+                    return (Operations.Dup2, null);
                 default:
                     try
                     {
-                        return (Op.Push, ulong.Parse(word));
+                        return (Operations.Push, ulong.Parse(word));
                     }
                     catch (FormatException e)
                     {

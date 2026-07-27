@@ -1,4 +1,6 @@
 ﻿using Csorth.src.Compiletion;
+using DotNetCampus.Cli;
+using DotNetCampus.Cli.Exceptions;
 using System.Diagnostics;
 
 namespace Csorth.src
@@ -7,14 +9,19 @@ namespace Csorth.src
     {
         static void Usage(string program)
         {
-            Console.WriteLine($"Usage: {program} <SUBCOMMAND> [ARGS]");
-            Console.WriteLine("SUBCOMMANDS:");
-            Console.WriteLine("    sim <file>       Simulate the programName");
-            Console.WriteLine("    com <file>       Compile the programName");
             Console.WriteLine(
-                "    help             Print this help to stdout and exit with 0 code"
+                $"""
+                Usage: {program} <SUBCOMMAND> [ARGS]
+                SUBCOMMANDS:
+                    help        Print this help to stdout and exit with 0 code
+                    [-m|--mode]
+                        sim 
+                            -i <file>   Simulate the programName
+                        com 
+                            -i <file>   Compile the programName
+                            -r          run after compilation       
+                """
             );
-            Console.WriteLine("ERROR: no subcommand is provided");
         }
 
         static async void RunCommand(string command, string args)
@@ -26,8 +33,7 @@ namespace Csorth.src
                 new ProcessStartInfo(command, args)
                 {
                     UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    CreateNoWindow = false,
+                    RedirectStandardOutput = false,
                 }
             );
 
@@ -44,90 +50,91 @@ namespace Csorth.src
 
         static int Main()
         {
-            var args = Environment.GetCommandLineArgs();
-            (var programName, args) = args;
-            if (args.Length < 1)
+            var args = CommandLine.Parse(Environment.GetCommandLineArgs());
+            var programName = Environment.GetCommandLineArgs()[0];
+            var options = new CommandOptions() { ProgramName = programName };
+            try
             {
-                Usage(programName!);
+                options = args.As<CommandOptions>();
+            }
+            catch (CommandLineParseException e)
+            {
+                Console.WriteLine($"ERROR: could not parse arguments: {e.Message}");
+                return 1;
+            }
+
+            if (options.help)
+            {
+                Usage(options.ProgramName);
+                return 0;
+            }
+
+            if (options.Mode == string.Empty)
+            {
+                Usage(options.ProgramName);
                 Console.WriteLine("ERROR: no subcommand is provided");
                 return 1;
             }
-            (var subcommand, args) = args;
 
-            switch (subcommand)
+            if (options.InFilePath.Equals(string.Empty, StringComparison.Ordinal))
+            {
+                Usage(options.ProgramName);
+                Console.WriteLine("ERROR: no input file is provided for the simulation");
+                return 1;
+            }
+
+            List<(Operations, ulong?)> program;
+            try
+            {
+                program = [.. Loader.LoadProgramFromFile(options.InFilePath)];
+            }
+            catch (FileNotFoundException e)
+            {
+                Console.WriteLine(e.Message);
+                return 1;
+            }
+            catch (FormatException e)
+            {
+                Console.WriteLine(e.Message);
+                return 1;
+            }
+
+            switch (options.Mode)
             {
                 case "sim":
                 {
-                    if (args.Length < 1)
-                    {
-                        Usage(programName!);
-                        Console.WriteLine("ERROR: no input file is provided for the simulation");
-                        return 1;
-                    }
-                    (var programPath, _) = args;
-                    List<(Op, ulong?)> program;
-                    try
-                    {
-                        program = [.. Loader.LoadProgramFromFile(programPath!)];
-                    }
-                    catch (FileNotFoundException e)
-                    {
-                        Console.WriteLine(e.Message);
-                        return 1;
-                    }
-                    catch (FormatException e)
-                    {
-                        Console.WriteLine(e.Message);
-                        return 1;
-                    }
                     Simulation.Simulation.SimulateProgram(program);
                     break;
                 }
                 case "com":
                 {
-                    if (args.Length < 1)
-                    {
-                        Usage(programName!);
-                        Console.WriteLine("ERROR: no input file is provided for the simulation");
-                        return 1;
-                    }
-                    (var programPath, _) = args;
-                    List<(Op, ulong?)> program;
+                    var compilationOptions = new CompilationOptions() { ProgramName = programName };
                     try
                     {
-                        program = [.. Loader.LoadProgramFromFile(programPath!)];
+                        compilationOptions = args.As<CompilationOptions>();
                     }
-                    catch (FileNotFoundException e)
+                    catch (CommandLineParseException e)
                     {
-                        Console.WriteLine(e.Message);
+                        Console.WriteLine($"ERROR: could not parse arguments: {e.Message}");
                         return 1;
                     }
-                    catch (FormatException e)
-                    {
-                        Console.WriteLine(e.Message);
-                        return 1;
-                    }
-                    catch (CsorthFormatException e)
-                    {
-                        Console.WriteLine(e.Message);
-                        return 1;
-                    }
-                    var outFilePath = Path.GetFileNameWithoutExtension(programPath);
+                    var outFilePath = Path.GetFileNameWithoutExtension(options.InFilePath);
                     Compilation.CompileProgram(program, $"{outFilePath}.asm");
-                    RunCommand("nasm", $"-fwin64 -o {outFilePath}.obj {outFilePath}.asm");
+                    RunCommand("nasm", $"-f win64 -F cv8 -o {outFilePath}.obj {outFilePath}.asm");
                     RunCommand(
                         "ld",
-                        $"-m i386pep -e _start -o {outFilePath}.exe {outFilePath}.obj -lkernel32 -lmsvcrt"
+                        $"-m i386pep -e _start -o {outFilePath}.exe {outFilePath}.obj -lkernel32 -lmsvcrt -s"
                     );
+                    if (compilationOptions.Run)
+                    {
+                        RunCommand($@".\{outFilePath}.exe", string.Empty);
+                    }
                     break;
                 }
-                case "help":
-                    Usage(programName!);
-                    break;
                 default:
                 {
-                    Usage(programName!);
-                    Console.WriteLine($"ERROR: unkown subcommand {subcommand}");
+                    Usage(options.ProgramName);
+                    Console.WriteLine($"ERROR: unkown subcommand {options.Mode}");
                     return 1;
                 }
             }

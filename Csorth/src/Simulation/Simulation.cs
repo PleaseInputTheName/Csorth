@@ -1,25 +1,29 @@
 ﻿using System.Diagnostics;
+using System.Text;
 
 namespace Csorth.src.Simulation
 {
     public static class Simulation
     {
-        public static void SimulateProgram(List<(Op, ulong?)> program)
+        const int MemCapacity = 640_000;
+
+        public static void SimulateProgram(List<(Operations, ulong?)> program)
         {
             var stack = new Stack<ulong>();
-            ulong ip = 0;
+            var mem = new byte[MemCapacity];
+            ulong ip = 0UL;
             while (ip < (ulong)program.Count)
             {
                 var op = program[(int)ip];
                 switch (op.Item1)
                 {
-                    case Op.Push:
+                    case Operations.Push:
                     {
                         stack.Push(op.Item2!.Value);
                         ip++;
                         break;
                     }
-                    case Op.Plus:
+                    case Operations.Plus:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -27,7 +31,7 @@ namespace Csorth.src.Simulation
                         ip++;
                         break;
                     }
-                    case Op.Minus:
+                    case Operations.Minus:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -35,7 +39,7 @@ namespace Csorth.src.Simulation
                         ip++;
                         break;
                     }
-                    case Op.Equal:
+                    case Operations.Equal:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -43,7 +47,7 @@ namespace Csorth.src.Simulation
                         ip++;
                         break;
                     }
-                    case Op.If:
+                    case Operations.If:
                     {
                         var a = stack.Pop();
                         if (a == 0)
@@ -60,7 +64,7 @@ namespace Csorth.src.Simulation
                         }
                         break;
                     }
-                    case Op.Else:
+                    case Operations.Else:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -69,7 +73,7 @@ namespace Csorth.src.Simulation
                         ip = op.Item2!.Value;
                         break;
                     }
-                    case Op.End:
+                    case Operations.End:
                     {
                         Debug.Assert(
                             op.Item2 != null,
@@ -78,14 +82,14 @@ namespace Csorth.src.Simulation
                         ip = op.Item2!.Value;
                         break;
                     }
-                    case Op.Dump:
+                    case Operations.Dump:
                     {
                         var a = stack.Pop();
                         Console.WriteLine(a);
                         ip++;
                         break;
                     }
-                    case Op.Dup:
+                    case Operations.Dup:
                     {
                         var a = stack.Pop();
                         stack.Push(a);
@@ -93,7 +97,7 @@ namespace Csorth.src.Simulation
                         ip++;
                         break;
                     }
-                    case Op.Gt:
+                    case Operations.Gt:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -101,12 +105,12 @@ namespace Csorth.src.Simulation
                         ip++;
                         break;
                     }
-                    case Op.While:
+                    case Operations.While:
                     {
                         ip++;
                         break;
                     }
-                    case Op.Do:
+                    case Operations.Do:
                     {
                         var a = stack.Pop();
                         if (a == 0)
@@ -123,10 +127,54 @@ namespace Csorth.src.Simulation
                         }
                         break;
                     }
-                    case Op.Mem:
+                    case Operations.Mem:
                     {
+                        stack.Push(0UL);
+                        ip++;
                         break;
-                        // TODO: control mem
+                    }
+                    case Operations.Load:
+                    {
+                        var addr = stack.Pop();
+                        var addrByte = mem[addr];
+                        stack.Push(addrByte);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Store:
+                    {
+                        var value = stack.Pop();
+                        var addr = stack.Pop();
+                        mem[addr] = (byte)(value & 0xFF);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Write:
+                    {
+                        var count = stack.Pop();
+                        var buf = stack.Pop();
+                        var fd = stack.Pop();
+                        var s = Encoding.UTF8.GetString(mem, (int)buf, (int)(buf + count));
+                        if (fd == 1 || fd == 2)
+                        {
+                            Console.Write(s);
+                        }
+                        else
+                        {
+                            throw new NotSupportedException($"unknown file descriptor {fd}");
+                        }
+                        ip++;
+                        break;
+                    }
+                    case Operations.Dup2:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        stack.Push(a);
+                        stack.Push(b);
+                        stack.Push(a);
+                        stack.Push(b);
+                        break;
                     }
                     default:
                     {
