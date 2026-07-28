@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Text;
 
-namespace Csorth.src.Simulation
+namespace Csorth.src
 {
     public static class Simulation
     {
@@ -36,6 +36,38 @@ namespace Csorth.src.Simulation
                         var a = stack.Pop();
                         var b = stack.Pop();
                         stack.Push(b - a);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Shl:
+                    {
+                        var count = stack.Pop();
+                        var value = stack.Pop();
+                        stack.Push(value << (int)count);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Shr:
+                    {
+                        var count = stack.Pop();
+                        var value = stack.Pop();
+                        stack.Push(value >> (int)(count));
+                        ip++;
+                        break;
+                    }
+                    case Operations.Bor:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a | b);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Band:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a & b);
                         ip++;
                         break;
                     }
@@ -102,6 +134,55 @@ namespace Csorth.src.Simulation
                         var a = stack.Pop();
                         var b = stack.Pop();
                         stack.Push(a < b ? 1UL : 0UL);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Lt:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a > b ? 1UL : 0UL);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Ge:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a <= b ? 1UL : 0UL);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Le:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a >= b ? 1UL : 0UL);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Swap:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a);
+                        stack.Push(b);
+                        ip++;
+                        break;
+                    }
+                    case Operations.Drop:
+                    {
+                        stack.Pop();
+                        ip++;
+                        break;
+                    }
+                    case Operations.Over:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        stack.Push(a);
+                        stack.Push(b);
+                        stack.Push(a);
                         ip++;
                         break;
                     }
@@ -174,6 +255,7 @@ namespace Csorth.src.Simulation
                         stack.Push(b);
                         stack.Push(a);
                         stack.Push(b);
+                        ip++;
                         break;
                     }
                     default:

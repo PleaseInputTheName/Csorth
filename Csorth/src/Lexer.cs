@@ -1,4 +1,4 @@
-﻿namespace Csorth.src.Simulation
+﻿namespace Csorth.src
 {
     public static class Lexer
     {

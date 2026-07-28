@@ -1,6 +1,4 @@
-﻿using Csorth.src.Simulation;
-
-namespace Csorth.src
+﻿namespace Csorth.src
 {
     public static class Loader
     {

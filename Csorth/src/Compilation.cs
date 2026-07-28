@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace Csorth.src.Compiletion
+namespace Csorth.src
 {
     public static class Compilation
     {
@@ -259,6 +259,88 @@ namespace Csorth.src.Compiletion
                                 push rcx
                             """
                         );
+                        break;
+                    }
+                    case Operations.Lt:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- lt --
+                                mov rcx, 0
+                                mov rdx, 1
+                                pop rbx
+                                pop rax
+                                cmp rax, rbx
+                                cmovl rcx, rdx
+                                push rcx
+                            """
+                        );
+                        break;
+                    }
+                    case Operations.Ge:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- ge --
+                                mov rcx, 0
+                                mov rdx, 1
+                                pop rbx
+                                pop rax
+                                cmp rax, rbx
+                                cmovge rcx, rdx
+                                push rcx
+                            """
+                        );
+                        break;
+                    }
+                    case Operations.Le:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- le --
+                                mov rcx, 0
+                                mov rdx, 1
+                                pop rbx
+                                pop rax
+                                cmp rax, rbx
+                                cmovle rcx, rdx
+                                push rcx
+                            """
+                        );
+                        break;
+                    }
+                    case Operations.Swap:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- swap --
+                                pop rax
+                                pop rbx
+                                push rax
+                                push rbx
+                            """);
+                        break;
+                    }
+                    case Operations.Drop:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- drop --
+                                add rsp, 8
+                            """);
+                        break;
+                    }
+                    case Operations.Over:
+                    {
+                        outFile.WriteLine(
+                            """
+                                ;; -- over --
+                                pop rbx
+                                pop rax
+                                push rax
+                                push rbx
+                                push rax
+                            """);
                         break;
                     }
                     case Operations.While:
