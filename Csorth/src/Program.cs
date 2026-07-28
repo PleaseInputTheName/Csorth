@@ -108,15 +108,8 @@ namespace Csorth.src
                 }
                 case "com":
                 {
-                    Compilation.CompileProgram(program, $"{options.OutFilePath}.asm");
-                    RunCommand(
-                        "nasm",
-                        $"-f win64 -F cv8 -o {options.OutFilePath}.obj {options.OutFilePath}.asm"
-                    );
-                    RunCommand(
-                        "ld",
-                        $"-Ox -m i386pep -e _start -o {options.OutFilePath}.exe {options.OutFilePath}.obj -lkernel32 -lmsvcrt -s"
-                    );
+                    Compilation.CompileProgram(program, $"{options.OutFilePath}.csorth.il.c");
+                    RunCommand("gcc", $"-O2 -o {options.OutFilePath}.exe {options.OutFilePath}.csorth.il.c");
                     if (options.Run)
                     {
                         RunCommand($@".\{options.OutFilePath}.exe", string.Empty);

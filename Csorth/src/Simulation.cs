@@ -39,19 +39,19 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Shl:
-                    {
-                        var count = stack.Pop();
-                        var value = stack.Pop();
-                        stack.Push(value << (int)count);
-                        ip++;
-                        break;
-                    }
                     case Operations.Shr:
                     {
                         var count = stack.Pop();
                         var value = stack.Pop();
                         stack.Push(value >> (int)(count));
+                        ip++;
+                        break;
+                    }
+                    case Operations.Shl:
+                    {
+                        var count = stack.Pop();
+                        var value = stack.Pop();
+                        stack.Push(value << (int)count);
                         ip++;
                         break;
                     }
