@@ -1,4 +1,26 @@
-﻿using DotNetCampus.Cli;
+﻿/* Csorth
+ *
+ * Program is a list of Ops.
+ * Op is a dict with the following possible fields:
+ *  type - the type of Op, one of Push, Plus, Minus, etc., defined bellow.
+ *  loc - location of the Op within a file. It's a tuple of 3 elements: (filePath, row, col). 'row' and 'col' are 1-based indices.
+ *  value - optional field. Exists only for Push. Contains the value taht need to be pushed onto the stack.
+ *  jmp - optional field. Exists only for block Ops like 'if', 'else', 'while', etc. Contains an index of an Op within the Program that the execution has to jump to depending on the circumstantces. In case of 'if', it's the place of 'else' branch. In case of 'else', it's the end of the construction, etc. The field is created suring CrossreferenceBlocks() step.
+ * 
+ * Token is a dict with the following possible fields:
+ *  type - type of the Token. One of Word, Int, etc. difined below.
+ *  loc - location of the Op within a file. It's a tuple of 3 elements: (filePath, row, col). 'row' and 'col' are 1-based indices.
+ *  value - the value of the token deppending on the type of the Token. For Word is a string, for Int is a integer.
+ *
+ *  main process:
+ *   parse the input text from console ->
+ *   lexfile ->
+ *   parse tokens ->
+ *   loader return the program to main function ->
+ *   simulate/compile
+ */
+
+using DotNetCampus.Cli;
 using DotNetCampus.Cli.Exceptions;
 using System.Diagnostics;
 
@@ -109,7 +131,10 @@ namespace Csorth.src
                 case "com":
                 {
                     Compilation.CompileProgram(program, $"{options.OutFilePath}.csorth.il.c");
-                    RunCommand("gcc", $"-O2 -o {options.OutFilePath}.exe {options.OutFilePath}.csorth.il.c");
+                    RunCommand(
+                        "gcc",
+                        $"-O2 -o {options.OutFilePath}.exe {options.OutFilePath}.csorth.il.c"
+                    );
                     if (options.Run)
                     {
                         RunCommand($@".\{options.OutFilePath}.exe", string.Empty);

@@ -2,7 +2,9 @@
 {
     public static class Crossreferencer
     {
-        public static List<(Operations, ulong?)> CrossreferenceBlocks(List<(Operations, ulong?)> program)
+        public static List<(Operations, ulong?)> CrossreferenceBlocks(
+            List<(Operations, ulong?)> program
+        )
         {
             var stack = new Stack<ulong>();
             for (ulong ip = 0; ip < (ulong)program.Count; ip++)

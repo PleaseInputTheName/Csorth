@@ -18,6 +18,14 @@ namespace Csorth.src
                 #define STACK_SIZE 4096
                 #define MEM_CAPACITY {{MemCapacity}}
 
+                static intptr_t stack[STACK_SIZE];
+                static size_t rsp = 0; 
+                static unsigned char mem[MEM_CAPACITY];
+
+                static void push(uint64_t x) { stack[rsp++] = (intptr_t)x; }
+
+                static uint64_t pop() { return (uint64_t)stack[--rsp]; }  
+
                 void dump(uint64_t x) {
                     char buf[32];
                     size_t buf_size = 1;
@@ -29,13 +37,6 @@ namespace Csorth.src
                     } while (x);
                     _write(1, &buf[sizeof(buf) - buf_size], buf_size);
                 }
-
-                static intptr_t stack[STACK_SIZE];
-                static size_t rsp = 0;
-                inline static void push(uint64_t x) { stack[rsp++] = (intptr_t)x; }
-                inline static uint64_t pop() { return (uint64_t)stack[--rsp]; }
-
-                static unsigned char mem[MEM_CAPACITY];
 
                 int main() {
                 """
@@ -109,7 +110,8 @@ namespace Csorth.src
                                     uint64_t value = pop();
                                     push(value << count);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Bor:
@@ -122,7 +124,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(a | b);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Band:
@@ -135,13 +138,14 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(a & b);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Dump:
                     {
                         outFile.WriteLine(
-                            $"""
+                            """
                                 // -- dump --
                                 dump(pop());
                             """
@@ -158,7 +162,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(a == b ? 1ULL : 0ULL);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.If:
@@ -209,12 +214,10 @@ namespace Csorth.src
                         outFile.WriteLine(
                             """
                                 // -- dup --
-                                {
-                                    uint64_t a = pop();
-                                    push(a);
-                                    push(a);
-                                }
-                            """);
+                                stack[rsp] = stack[rsp - 1];
+                                ++rsp;
+                            """
+                        );
                         break;
                     }
                     case Operations.Gt:
@@ -227,7 +230,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(b > a ? 1ULL : 0ULL);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Lt:
@@ -240,7 +244,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(b < a ? 1ULL : 0ULL);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Ge:
@@ -253,7 +258,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(b >= a ? 1ULL : 0ULL);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Le:
@@ -266,7 +272,8 @@ namespace Csorth.src
                                     uint64_t b = pop();
                                     push(b <= a ? 1ULL : 0ULL);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Swap:
@@ -275,12 +282,12 @@ namespace Csorth.src
                             """
                                 // -- swap --
                                 {
-                                    uint64_t a = pop();
-                                    uint64_t b = pop();
-                                    push(a);
-                                    push(b);
+                                    intptr_t temp = stack[rsp - 2];
+                                    stack[rsp - 2] = stack[rsp - 1];
+                                    stack[rsp - 1] = temp;
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Drop:
@@ -289,7 +296,8 @@ namespace Csorth.src
                             """
                                 // -- drop --
                                 --rsp;
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Over:
@@ -298,7 +306,8 @@ namespace Csorth.src
                             """
                                 // -- over --
                                 push((uint64_t)stack[rsp - 2]);
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.While:
@@ -325,10 +334,11 @@ namespace Csorth.src
                     case Operations.Mem:
                     {
                         outFile.WriteLine(
-                            """
+                            $"""
                                 // -- mem --
                                 push((uint64_t)&mem[0]);
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Load:
@@ -341,7 +351,8 @@ namespace Csorth.src
                                     unsigned char byte = *(unsigned char*)addr;
                                     push((uint64_t)byte);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Store:
@@ -354,7 +365,8 @@ namespace Csorth.src
                                     uint64_t addr = pop();
                                     *(unsigned char*)addr = (unsigned char)(value & 0xFF);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     case Operations.Write:
@@ -362,6 +374,10 @@ namespace Csorth.src
                         outFile.WriteLine(
                             $$"""
                                 // -- write --
+                            #ifndef CSORTH_USE_API_WRITE
+                            #define CSORTH_USE_API_WRITE
+                            #include <io.h>
+                            #endif
                                 {
                                     uint64_t count = pop();
                                     uint64_t buf   = pop();
@@ -383,7 +399,8 @@ namespace Csorth.src
                                     push(a);
                                     push(b);
                                 }
-                            """);
+                            """
+                        );
                         break;
                     }
                     default:
