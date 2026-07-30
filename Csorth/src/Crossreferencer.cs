@@ -1,16 +1,18 @@
-﻿namespace Csorth.src
+﻿using Csorth.src.CsorthExceptions;
+
+namespace Csorth.src
 {
     public static class Crossreferencer
     {
-        public static List<(Operations, ulong?)> CrossreferenceBlocks(
-            List<(Operations, ulong?)> program
+        public static ProgramType CrossreferenceBlocks(
+            ProgramType program
         )
         {
             var stack = new Stack<ulong>();
             for (ulong ip = 0; ip < (ulong)program.Count; ip++)
             {
                 var op = program[(int)ip];
-                switch (op.Item1)
+                switch (op["type"])
                 {
                     case Operations.If:
                     {
@@ -20,35 +22,39 @@
                     case Operations.Else:
                     {
                         var ifIp = stack.Pop();
-                        if (program[(int)ifIp].Item1 != Operations.If)
+                        if ((Operations)program[(int)ifIp]["type"] != Operations.If)
                         {
                             throw new CsorthFormatException(
                                 "'else' can only be used in 'if'-blocks"
                             );
                         }
-                        program[(int)ifIp] = (Operations.If, ip + 1);
+                        program[(int)ifIp] = new()
+                        {
+                            ["type"] = Operations.If,
+                            ["value"] = ip + 1,
+                        };
                         stack.Push(ip);
                         break;
                     }
                     case Operations.End:
                     {
                         var blockIp = stack.Pop();
-                        switch (program[(int)blockIp].Item1)
+                        switch (program[(int)blockIp]["type"])
                         {
                             case Operations.If:
                             case Operations.Else:
-                                program[(int)blockIp] = (program[(int)blockIp].Item1, ip);
-                                program[(int)ip] = (program[(int)blockIp].Item1, ip + 1);
+                                program[(int)blockIp] = new() { ["type"] = (Operations)program[(int)blockIp]["type"], ["value"] = ip };
+                                program[(int)ip] = new() { ["type"] = program[(int)blockIp]["type"], ["value"] = ip + 1 };
                                 break;
                             case Operations.Do:
-                                if (program[(int)blockIp].Item2 == null)
+                                if (!program[(int)blockIp].TryGetValue("value", out _))
                                 {
                                     throw new CsorthFormatException(
                                         "the argument after do should not be null"
                                     );
                                 }
-                                program[(int)ip] = (Operations.End, program[(int)blockIp].Item2);
-                                program[(int)blockIp] = (Operations.Do, ip + 1);
+                                program[(int)ip] = new() { ["type"] = Operations.End, ["value"] = program[(int)blockIp]["value"] };
+                                program[(int)blockIp] = new() { ["type"] = Operations.Do, ["value"] = ip + 1 };
                                 break;
                             default:
                                 throw new CsorthFormatException(
@@ -65,7 +71,7 @@
                     case Operations.Do:
                     {
                         var whileIp = stack.Pop();
-                        program[(int)ip] = (Operations.Do, whileIp);
+                        program[(int)ip] = new() { ["type"] = Operations.Do, ["value"] = whileIp };
                         stack.Push(ip);
                         break;
                     }

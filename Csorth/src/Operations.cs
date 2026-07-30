@@ -2,7 +2,8 @@
 {
     public enum Operations
     {
-        Push,
+        PushInt,
+        PushStr,
         Plus,
         Minus,
         Shr,

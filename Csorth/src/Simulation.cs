@@ -1,25 +1,49 @@
-﻿using System.Diagnostics;
+﻿using Csorth.src.CsorthExceptions;
+using System.Diagnostics;
 using System.Text;
 
 namespace Csorth.src
 {
     public static class Simulation
     {
+        const int StrCapacity = 640_000;
         const int MemCapacity = 640_000;
+        static int strSize = 0;
 
-        public static void SimulateProgram(List<(Operations, ulong?)> program)
+        public static void SimulateProgram(ProgramType program)
         {
             var stack = new Stack<ulong>();
-            var mem = new byte[MemCapacity];
+            var mem = new byte[StrCapacity + MemCapacity];
             ulong ip = 0UL;
             while (ip < (ulong)program.Count)
             {
                 var op = program[(int)ip];
-                switch (op.Item1)
+                switch (op["type"])
                 {
-                    case Operations.Push:
+                    case Operations.PushInt:
                     {
-                        stack.Push(op.Item2!.Value);
+                        stack.Push((ulong)op["value"]);
+                        ip++;
+                        break;
+                    }
+                    case Operations.PushStr:
+                    {
+                        byte[] bytes = Encoding.UTF8.GetBytes((string)op["value"]);
+                        int strLength = ((string)op["value"]).Length;
+                        stack.Push((ulong)strLength);
+                        if (!op.TryGetValue("addr", out var value))
+                        {
+                            value = strSize;
+                            op["addr"] = value;
+                            Span<byte> slice = mem.AsSpan(strSize, strLength);
+                            bytes.CopyTo(slice);
+                            strSize += strLength;
+                            if (strSize > StrCapacity)
+                            {
+                                throw new CsorthMemoryException("string buffer overflow");
+                            }
+                        }
+                        stack.Push((ulong)(int)value);
                         ip++;
                         break;
                     }
@@ -85,10 +109,10 @@ namespace Csorth.src
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.Item2 != null,
+                                op.TryGetValue("value", out _),
                                 "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = op.Item2!.Value;
+                            ip = (ulong)op["value"];
                         }
                         else
                         {
@@ -99,19 +123,19 @@ namespace Csorth.src
                     case Operations.Else:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = op.Item2!.Value;
+                        ip = (ulong)op["value"];
                         break;
                     }
                     case Operations.End:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = op.Item2!.Value;
+                        ip = (ulong)op["value"];
                         break;
                     }
                     case Operations.Dump:
@@ -197,10 +221,10 @@ namespace Csorth.src
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.Item2 != null,
+                                op.TryGetValue("value", out _),
                                 "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = op.Item2!.Value;
+                            ip = (ulong)op["value"];
                         }
                         else
                         {
@@ -210,7 +234,7 @@ namespace Csorth.src
                     }
                     case Operations.Mem:
                     {
-                        stack.Push(0UL);
+                        stack.Push(StrCapacity); // offset is StrCapacity + 0, it pointer to the first of mem
                         ip++;
                         break;
                     }
@@ -232,10 +256,21 @@ namespace Csorth.src
                     }
                     case Operations.Write:
                     {
-                        var count = stack.Pop();
-                        var buf = stack.Pop();
+                        /* for string:
+                         *  push string:
+                         *   push strLength ->
+                         *   push strAddr ->
+                         *   push fd (need to write down)
+                         * 
+                         *  when need writing:
+                         *   pop fd
+                         *   pop strAddr
+                         *   pop strLength
+                         */
                         var fd = stack.Pop();
-                        var s = Encoding.UTF8.GetString(mem, (int)buf, (int)(buf + count));
+                        var buf = stack.Pop();
+                        var count = stack.Pop();
+                        var s = Encoding.UTF8.GetString(mem, (int)buf, (int)count);
                         if (fd == 1 || fd == 2)
                         {
                             Console.Write(s);
@@ -258,10 +293,10 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
+#if DEBUG
                     default:
-                    {
                         throw new UnreachableException();
-                    }
+#endif
                 }
             }
         }

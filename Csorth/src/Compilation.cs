@@ -6,7 +6,7 @@ namespace Csorth.src
     {
         const int MemCapacity = 640_000;
 
-        public static void CompileProgram(List<(Operations, ulong?)> program, string outFilePath)
+        public static void CompileProgram(ProgramType program, string outFilePath)
         {
             Console.WriteLine($"[INFO] Generating {outFilePath}");
             using var outFile = new StreamWriter(outFilePath, append: false);
@@ -14,17 +14,41 @@ namespace Csorth.src
                 $$"""
                 #include <io.h>
                 #include <stdint.h>
+                #include <stdlib.h>
 
-                #define STACK_SIZE 4096
+                #define STACK_INIT_SIZE 8
                 #define MEM_CAPACITY {{MemCapacity}}
 
-                static intptr_t stack[STACK_SIZE];
+                typedef struct {
+                    uintptr_t* data;
+                    size_t size;
+                    size_t capacity;
+                } Stack;
+
+                static Stack stack;
                 static size_t rsp = 0; 
                 static unsigned char mem[MEM_CAPACITY];
 
-                static void push(uint64_t x) { stack[rsp++] = (intptr_t)x; }
+                static void push(uint64_t x) {
+                    if (stack.size == stack.capacity) {
+                        stack.capacity *= 2;
+                        stack.data = (uintptr_t*)realloc(stack.data, stack.capacity * sizeof(uintptr_t));
+                    }
+                    stack.data[rsp++] = x;
+                    ++stack.size;
+                }
 
-                static uint64_t pop() { return (uint64_t)stack[--rsp]; }  
+                static uint64_t pop() {
+                    if (stack.capacity > 16 && stack.size <= stack.capacity / 4) {
+                        stack.capacity /= 2;
+                        stack.data = (uintptr_t*)realloc(stack.data, stack.capacity * sizeof(uintptr_t));
+                        if (!stack.data) {
+                            exit(1);
+                        }
+                    }
+                    --stack.size;
+                    return stack.data[--rsp];
+                }
 
                 void dump(uint64_t x) {
                     char buf[32];
@@ -39,23 +63,32 @@ namespace Csorth.src
                 }
 
                 int main() {
+                    // -- init --
+                    stack.data = (intptr_t*)malloc(STACK_INIT_SIZE * sizeof(intptr_t));
+                    stack.size = 0;
+                    stack.capacity = STACK_INIT_SIZE;
                 """
             );
-            ulong ip = 0;
+            ulong ip = 0UL;
             for (; ip < (ulong)program.Count; ip++)
             {
                 var op = program[(int)ip];
                 outFile.WriteLine($"addr_{ip}:");
-                switch (op.Item1)
+                switch (op["type"])
                 {
-                    case Operations.Push:
+                    case Operations.PushInt:
                     {
                         outFile.WriteLine(
                             $"""
-                                // -- push {op.Item2} --
-                                push({op.Item2}); 
+                                // -- push {(ulong)op["value"]} --
+                                push({(ulong)op["value"]}); 
                             """
                         );
+                        break;
+                    }
+                    case Operations.PushStr:
+                    {
+                        Debug.Assert(false, "ni");
                         break;
                     }
                     case Operations.Plus:
@@ -169,14 +202,14 @@ namespace Csorth.src
                     case Operations.If:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- if --
                                 if (!pop()) {
-                                    goto addr_{{op.Item2}};
+                                    goto addr_{{(ulong)op["value"]}};
                                 }
                             """
                         );
@@ -185,13 +218,13 @@ namespace Csorth.src
                     case Operations.Else:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $"""
                                 // -- else --
-                                goto addr_{op.Item2};
+                                goto addr_{(ulong)op["value"]};
                             """
                         );
                         break;
@@ -199,13 +232,13 @@ namespace Csorth.src
                     case Operations.End:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine("    // -- end --");
-                        if (ip + 1 != op.Item2)
+                        if (ip + 1 != (ulong)op["value"])
                         {
-                            outFile.WriteLine($"    goto addr_{op.Item2};");
+                            outFile.WriteLine($"    goto addr_{(ulong)op["value"]};");
                         }
                         break;
                     }
@@ -214,8 +247,7 @@ namespace Csorth.src
                         outFile.WriteLine(
                             """
                                 // -- dup --
-                                stack[rsp] = stack[rsp - 1];
-                                ++rsp;
+                                push(stack.data[rsp - 1]);
                             """
                         );
                         break;
@@ -282,9 +314,9 @@ namespace Csorth.src
                             """
                                 // -- swap --
                                 {
-                                    intptr_t temp = stack[rsp - 2];
-                                    stack[rsp - 2] = stack[rsp - 1];
-                                    stack[rsp - 1] = temp;
+                                    uintptr_t temp = stack.data[rsp - 2];
+                                    stack.data[rsp - 2] = stack.data[rsp - 1];
+                                    stack.data[rsp - 1] = temp;
                                 }
                             """
                         );
@@ -295,7 +327,7 @@ namespace Csorth.src
                         outFile.WriteLine(
                             """
                                 // -- drop --
-                                --rsp;
+                                pop();
                             """
                         );
                         break;
@@ -305,7 +337,7 @@ namespace Csorth.src
                         outFile.WriteLine(
                             """
                                 // -- over --
-                                push((uint64_t)stack[rsp - 2]);
+                                push((uint64_t)stack.data[rsp - 2]);
                             """
                         );
                         break;
@@ -318,14 +350,14 @@ namespace Csorth.src
                     case Operations.Do:
                     {
                         Debug.Assert(
-                            op.Item2 != null,
+                            op.TryGetValue("value", out _),
                             "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- do --
                                 if (!pop()) {
-                                    goto addr_{{op.Item2}};
+                                    goto addr_{{(ulong)op["value"]}};
                                 }
                             """
                         );
@@ -374,13 +406,9 @@ namespace Csorth.src
                         outFile.WriteLine(
                             $$"""
                                 // -- write --
-                            #ifndef CSORTH_USE_API_WRITE
-                            #define CSORTH_USE_API_WRITE
-                            #include <io.h>
-                            #endif
                                 {
                                     uint64_t count = pop();
-                                    uint64_t buf   = pop();
+                                    uint64_t buf = pop();
                                     uint64_t fd = pop();
                                     _write(fd, (const void*)buf, count);
                                 }
@@ -394,8 +422,8 @@ namespace Csorth.src
                             """
                                 // -- 2dup --
                                 {
-                                    uint64_t b = stack[rsp - 1];
-                                    uint64_t a = stack[rsp - 2];
+                                    uint64_t b = (uint64_t)stack.data[rsp - 1];
+                                    uint64_t a = (uint64_t)stack.data[rsp - 2];
                                     push(a);
                                     push(b);
                                 }
@@ -403,14 +431,22 @@ namespace Csorth.src
                         );
                         break;
                     }
+#if DEBUG
                     default:
                         throw new UnreachableException();
+#endif
                 }
             }
             // exit
             outFile.WriteLine(
                 $$"""
                 addr_{{ip}}:
+                    // exit
+                    free(stack.data);
+                    stack.data = NULL;
+                    stack.size = 0;
+                    stack.capacity = 0;
+                    rsp = 0;
                     return 0;
                 }
                 """

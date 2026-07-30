@@ -1,4 +1,6 @@
-﻿namespace Csorth.src
+﻿using Csorth.src.CsorthExceptions;
+
+namespace Csorth.src
 {
     public static class Lexer
     {
@@ -23,24 +25,38 @@
             }
         }
 
-        private static IEnumerable<((Token token, object), int col)> LexLine(string line)
+        private static IEnumerable<((Tokens token, object), int col)> LexLine(string line)
         {
             var col = FindCol(line, 0, x => !char.IsWhiteSpace(x));
             while (col < line.Length)
             {
-                var colEnd = FindCol(line, col, char.IsWhiteSpace);
-                yield return (LexWord(line[col..colEnd]), col);
-                col = FindCol(line, colEnd, x => !char.IsWhiteSpace(x));
+                if (line[col] == '"')
+                {
+                    var colEnd = FindCol(line, col + 1, x => x == '"');
+                    // TODO report the errors for unclosed string
+                    yield return line[colEnd] != '"'
+                        ? throw new CsorthFormatException(
+                            "could not find  '\"' to finish the first '\"'"
+                        )
+                        : (((Tokens token, object), int col))
+                            ((Tokens.Str, line[(col + 1)..colEnd]), col);
+                    col = FindCol(line, colEnd + 1, x => !char.IsWhiteSpace(x));
+                }
+                else
+                {
+                    var colEnd = FindCol(line, col, char.IsWhiteSpace);
+                    string textOfToken = line[col..colEnd];
+                    if (int.TryParse(textOfToken, out var result))
+                    {
+                        yield return ((Tokens.Int, result), col);
+                    }
+                    else
+                    {
+                        yield return ((Tokens.Word, textOfToken), col);
+                    }
+                    col = FindCol(line, colEnd, x => !char.IsWhiteSpace(x));
+                }
             }
-        }
-
-        private static (Token token, object result) LexWord(string textOfToken)
-        {
-            if (int.TryParse(textOfToken, out var result))
-            {
-                return (Token.Int, result);
-            }
-            return (Token.Word, textOfToken);
         }
 
         private static int FindCol(string line, int start, Predicate<char> predicate)

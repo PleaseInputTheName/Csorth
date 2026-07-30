@@ -2,11 +2,11 @@
  *
  * Program is a list of Ops.
  * Op is a dict with the following possible fields:
- *  type - the type of Op, one of Push, Plus, Minus, etc., defined bellow.
+ *  type - the type of Op, one of PushInt, Plus, Minus, etc., defined bellow.
  *  loc - location of the Op within a file. It's a tuple of 3 elements: (filePath, row, col). 'row' and 'col' are 1-based indices.
- *  value - optional field. Exists only for Push. Contains the value taht need to be pushed onto the stack.
+ *  value - optional field. Exists only for PushInt. Contains the value taht need to be pushed onto the stack.
  *  jmp - optional field. Exists only for block Ops like 'if', 'else', 'while', etc. Contains an index of an Op within the Program that the execution has to jump to depending on the circumstantces. In case of 'if', it's the place of 'else' branch. In case of 'else', it's the end of the construction, etc. The field is created suring CrossreferenceBlocks() step.
- * 
+ *
  * Token is a dict with the following possible fields:
  *  type - type of the Token. One of Word, Int, etc. difined below.
  *  loc - location of the Op within a file. It's a tuple of 3 elements: (filePath, row, col). 'row' and 'col' are 1-based indices.
@@ -20,6 +20,11 @@
  *   simulate/compile
  */
 
+global using ProgramType = System.Collections.Generic.List<System.Collections.Generic.Dictionary<
+    string,
+    object
+>>;
+using Csorth.src.CsorthExceptions;
 using DotNetCampus.Cli;
 using DotNetCampus.Cli.Exceptions;
 using System.Diagnostics;
@@ -49,7 +54,7 @@ namespace Csorth.src
         {
             const int TimeOutMilliseconds = 5000;
 
-            Console.WriteLine($"[INFO] {command} {args}");
+            Console.WriteLine($"[CMD] {command} {args}");
             var process = Process.Start(
                 new ProcessStartInfo(command, args)
                 {
@@ -77,7 +82,7 @@ namespace Csorth.src
             try
             {
                 options = args.As<CommandOptions>();
-                options.OutFilePath = Path.GetFileNameWithoutExtension(options.OutFilePath);
+                options.OutFilePath = Path.ChangeExtension(options.OutFilePath, null);
             }
             catch (CommandLineParseException e)
             {
@@ -105,7 +110,7 @@ namespace Csorth.src
                 return 1;
             }
 
-            List<(Operations, ulong?)> program;
+            ProgramType program;
             try
             {
                 program = [.. Loader.LoadProgramFromFile(options.InFilePath)];
@@ -120,12 +125,30 @@ namespace Csorth.src
                 Console.WriteLine(e.Message);
                 return 1;
             }
+            catch (CsorthFormatException e)
+            {
+                Console.WriteLine(e.Message);
+                return 1;
+            }
 
             switch (options.Mode)
             {
                 case "sim":
                 {
-                    Simulation.SimulateProgram(program);
+                    try
+                    {
+                        Simulation.SimulateProgram(program);
+                    }
+                    catch (CsorthMemoryException e)
+                    {
+                        Console.WriteLine(e.Message);
+                        return 1;
+                    }
+                    catch (NotSupportedException e)
+                    {
+                        Console.WriteLine(e.Message);
+                        return 1;
+                    }
                     break;
                 }
                 case "com":
@@ -133,11 +156,11 @@ namespace Csorth.src
                     Compilation.CompileProgram(program, $"{options.OutFilePath}.csorth.il.c");
                     RunCommand(
                         "gcc",
-                        $"-O2 -o {options.OutFilePath}.exe {options.OutFilePath}.csorth.il.c"
+                        $"-O2 -o '{options.OutFilePath}.exe' '{options.OutFilePath}.csorth.il.c'"
                     );
                     if (options.Run)
                     {
-                        RunCommand($@".\{options.OutFilePath}.exe", string.Empty);
+                        RunCommand($@".\'{options.OutFilePath}.exe'", string.Empty);
                     }
                     break;
                 }

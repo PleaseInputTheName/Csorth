@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Csorth.src.CsorthExceptions;
+using System.Diagnostics;
 
 namespace Csorth.src
 {
@@ -42,9 +43,9 @@ namespace Csorth.src
         //   tokenValue: object
         public static Dictionary<string, object> ParseTokenAsOp(Dictionary<string, object> token)
         {
-            switch ((Token)token["type"])
+            switch ((Tokens)token["type"])
             {
-                case Token.Word: // token["value"]: string
+                case Tokens.Word: // token["value"]: string
                 {
                     if (BuildInWords.TryGetValue((string)token["value"], out Operations value))
                     {
@@ -54,15 +55,24 @@ namespace Csorth.src
                     {
                         var (file_path, row, col) = ((string, int, int))token["loc"];
                         throw new CsorthFormatException(
-                            $"{file_path}:{row}:{col}: unknown word '{(string)token["value"]}"
+                            $"{file_path}:{row}:{col}: unknown word '{(string)token["value"]}'"
                         );
                     }
                 }
-                case Token.Int: // token["value"]: int
+                case Tokens.Str:
                 {
                     return new()
                     {
-                        ["type"] = Operations.Push,
+                        ["type"] = Operations.PushStr,
+                        ["value"] = token["value"],
+                        ["loc"] = token["loc"],
+                    };
+                }
+                case Tokens.Int: // token["value"]: int
+                {
+                    return new()
+                    {
+                        ["type"] = Operations.PushInt,
                         ["value"] = (ulong)(int)token["value"],
                         ["loc"] = token["loc"],
                     };

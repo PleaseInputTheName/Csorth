@@ -1,4 +1,4 @@
-﻿namespace Csorth.src
+﻿namespace Csorth.src.CsorthExceptions
 {
     public class CsorthFormatException : ApplicationException
     {
