@@ -1,4 +1,5 @@
 ﻿using Csorth.src.CsorthExceptions;
+using System.Text.RegularExpressions;
 
 namespace Csorth.src
 {
@@ -34,12 +35,14 @@ namespace Csorth.src
                 {
                     var colEnd = FindCol(line, col + 1, x => x == '"');
                     // TODO report the errors for unclosed string
-                    yield return line[colEnd] != '"'
-                        ? throw new CsorthFormatException(
+                    if (line[colEnd] != '"')
+                    {
+                        throw new CsorthFormatException(
                             "could not find  '\"' to finish the first '\"'"
-                        )
-                        : (((Tokens token, object), int col))
-                            ((Tokens.Str, line[(col + 1)..colEnd]), col);
+                        );
+                    }
+                    string textOfToken = line[(col + 1)..colEnd];
+                    yield return ((Tokens.Str, Regex.Unescape(textOfToken)), col);
                     col = FindCol(line, colEnd + 1, x => !char.IsWhiteSpace(x));
                 }
                 else

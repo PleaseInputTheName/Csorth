@@ -156,11 +156,11 @@ namespace Csorth.src
                     Compilation.CompileProgram(program, $"{options.OutFilePath}.csorth.il.c");
                     RunCommand(
                         "gcc",
-                        $"-O2 -o '{options.OutFilePath}.exe' '{options.OutFilePath}.csorth.il.c'"
+                        $"-O2 -o \"{options.OutFilePath}.exe\" \"{options.OutFilePath}.csorth.il.c\""
                     );
                     if (options.Run)
                     {
-                        RunCommand($@".\'{options.OutFilePath}.exe'", string.Empty);
+                        RunCommand($"\"{options.OutFilePath}.exe\"", string.Empty);
                     }
                     break;
                 }

@@ -38,6 +38,12 @@ push a
 push a
 ```
 
+## Examples
+### helloworld:
+```csorth
+"Hello, world\n!" 1 write
+```
+
 ## Core
 This program is made in C#. The core of the compilation part is C.
 

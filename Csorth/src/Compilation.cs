@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text;
 
 namespace Csorth.src
 {
@@ -8,6 +9,7 @@ namespace Csorth.src
 
         public static void CompileProgram(ProgramType program, string outFilePath)
         {
+            var strs = new List<string>();
             Console.WriteLine($"[INFO] Generating {outFilePath}");
             using var outFile = new StreamWriter(outFilePath, append: false);
             outFile.WriteLine(
@@ -29,7 +31,7 @@ namespace Csorth.src
                 static size_t rsp = 0; 
                 static unsigned char mem[MEM_CAPACITY];
 
-                static void push(uint64_t x) {
+                static void push(uintptr_t x) {
                     if (stack.size == stack.capacity) {
                         stack.capacity *= 2;
                         stack.data = (uintptr_t*)realloc(stack.data, stack.capacity * sizeof(uintptr_t));
@@ -38,7 +40,7 @@ namespace Csorth.src
                     ++stack.size;
                 }
 
-                static uint64_t pop() {
+                static uintptr_t pop() {
                     if (stack.capacity > 16 && stack.size <= stack.capacity / 4) {
                         stack.capacity /= 2;
                         stack.data = (uintptr_t*)realloc(stack.data, stack.capacity * sizeof(uintptr_t));
@@ -80,7 +82,7 @@ namespace Csorth.src
                     {
                         outFile.WriteLine(
                             $"""
-                                // -- push {(ulong)op["value"]} --
+                                // -- push int {(ulong)op["value"]} --
                                 push({(ulong)op["value"]}); 
                             """
                         );
@@ -88,7 +90,15 @@ namespace Csorth.src
                     }
                     case Operations.PushStr:
                     {
-                        Debug.Assert(false, "ni");
+                        outFile.WriteLine(
+                            $"""
+                                // -- push str --
+                                push({((string)op["value"]).Length});
+                                extern const unsigned char str_{strs.Count}[];
+                                push((uintptr_t)str_{strs.Count});
+                            """
+                        );
+                        strs.Add((string)op["value"]);
                         break;
                     }
                     case Operations.Plus:
@@ -202,7 +212,7 @@ namespace Csorth.src
                     case Operations.If:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
@@ -218,7 +228,7 @@ namespace Csorth.src
                     case Operations.Else:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
@@ -232,7 +242,7 @@ namespace Csorth.src
                     case Operations.End:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine("    // -- end --");
@@ -350,7 +360,7 @@ namespace Csorth.src
                     case Operations.Do:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
@@ -368,7 +378,7 @@ namespace Csorth.src
                         outFile.WriteLine(
                             $"""
                                 // -- mem --
-                                push((uint64_t)&mem[0]);
+                                push((uintptr_t)&mem[0]);
                             """
                         );
                         break;
@@ -407,9 +417,9 @@ namespace Csorth.src
                             $$"""
                                 // -- write --
                                 {
-                                    uint64_t count = pop();
-                                    uint64_t buf = pop();
                                     uint64_t fd = pop();
+                                    uint64_t buf = pop();
+                                    uint64_t count = pop();
                                     _write(fd, (const void*)buf, count);
                                 }
                             """
@@ -437,7 +447,7 @@ namespace Csorth.src
 #endif
                 }
             }
-            // exit
+            // destroy and exit
             outFile.WriteLine(
                 $$"""
                 addr_{{ip}}:
@@ -449,8 +459,21 @@ namespace Csorth.src
                     rsp = 0;
                     return 0;
                 }
+
                 """
             );
+            // strings
+            foreach (var (str, index) in strs.Select((s, i) => (s, i)))
+            {
+                outFile.WriteLine(
+                    $$"""
+                    const unsigned char str_{{index}}[] = {{{string.Join(
+                        ", ",
+                        Encoding.UTF8.GetBytes(str).Select(b => $"0x{b:x2}")
+                    )}}};
+                    """
+                );
+            }
         }
     }
 }

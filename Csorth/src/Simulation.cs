@@ -8,12 +8,12 @@ namespace Csorth.src
     {
         const int StrCapacity = 640_000;
         const int MemCapacity = 640_000;
-        static int strSize = 0;
 
         public static void SimulateProgram(ProgramType program)
         {
             var stack = new Stack<ulong>();
             var mem = new byte[StrCapacity + MemCapacity];
+            int strSize = 0;
             ulong ip = 0UL;
             while (ip < (ulong)program.Count)
             {
@@ -109,7 +109,7 @@ namespace Csorth.src
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.TryGetValue("value", out _),
+                                op.ContainsKey("value"),
                                 "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
                             ip = (ulong)op["value"];
@@ -123,7 +123,7 @@ namespace Csorth.src
                     case Operations.Else:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
                         ip = (ulong)op["value"];
@@ -132,7 +132,7 @@ namespace Csorth.src
                     case Operations.End:
                     {
                         Debug.Assert(
-                            op.TryGetValue("value", out _),
+                            op.ContainsKey("value"),
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
                         ip = (ulong)op["value"];
@@ -221,7 +221,7 @@ namespace Csorth.src
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.TryGetValue("value", out _),
+                                op.ContainsKey("value"),
                                 "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
                             ip = (ulong)op["value"];
