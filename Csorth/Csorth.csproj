@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="DotNetCampus.CommandLine" Version="4.2.0" />
+    <PackageReference Include="OneOf" Version="3.0.271" />
   </ItemGroup>
 
 </Project>

@@ -20,10 +20,9 @@
  *   simulate/compile
  */
 
-global using ProgramType = System.Collections.Generic.List<System.Collections.Generic.Dictionary<
-    string,
-    object
->>;
+global using Loc = (string filePath, int row, int col);
+global using ProgramType = System.Collections.Generic.List<Csorth.src.Op>;
+
 using Csorth.src.CsorthExceptions;
 using DotNetCampus.Cli;
 using DotNetCampus.Cli.Exceptions;

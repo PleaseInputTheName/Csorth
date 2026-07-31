@@ -5,76 +5,81 @@ namespace Csorth.src
 {
     public static class Parser
     {
-        static readonly Dictionary<string, Operations> BuildInWords = new()
+        static readonly Dictionary<string, OpType> BuildInWords = new()
         {
-            ["+"] = Operations.Plus,
-            ["-"] = Operations.Minus,
-            ["dump"] = Operations.Dump,
-            ["="] = Operations.Equal,
-            [">"] = Operations.Gt,
-            ["<"] = Operations.Lt,
-            [">="] = Operations.Ge,
-            ["<="] = Operations.Le,
-            ["shr"] = Operations.Shr,
-            ["shl"] = Operations.Shl,
-            ["bor"] = Operations.Bor,
-            ["band"] = Operations.Band,
-            ["if"] = Operations.If,
-            ["else"] = Operations.Else,
-            ["end"] = Operations.End,
-            ["dup"] = Operations.Dup,
-            ["2dup"] = Operations.Dup2,
-            ["swap"] = Operations.Swap,
-            ["drop"] = Operations.Drop,
-            ["over"] = Operations.Over,
-            ["while"] = Operations.While,
-            ["do"] = Operations.Do,
-            ["mem"] = Operations.Mem,
-            ["."] = Operations.Store,
-            [","] = Operations.Load,
-            ["write"] = Operations.Write,
+            // calculate
+            ["+"] = OpType.Plus,
+            ["-"] = OpType.Minus,
+            ["="] = OpType.Equal,
+            [">"] = OpType.Gt,
+            ["<"] = OpType.Lt,
+            [">="] = OpType.Ge,
+            ["<="] = OpType.Le,
+            ["shr"] = OpType.Shr,
+            ["shl"] = OpType.Shl,
+            ["bor"] = OpType.Bor,
+            ["band"] = OpType.Band,
+            // condition control statement
+            ["if"] = OpType.If,
+            ["else"] = OpType.Else,
+            ["end"] = OpType.End,
+            ["while"] = OpType.While,
+            ["do"] = OpType.Do,
+
+            // stack
+            ["dup"] = OpType.Dup,
+            ["2dup"] = OpType.Dup2,
+            ["swap"] = OpType.Swap,
+            ["drop"] = OpType.Drop,
+            ["over"] = OpType.Over,
+            // memory
+            ["mem"] = OpType.Mem,
+            ["."] = OpType.Store,
+            [","] = OpType.Load,
+            ["dump"] = OpType.Dump,
+            ["write"] = OpType.Write,
         };
 
         // token:
-        //  ["type"] = tokenType,
+        //  Typ = tokenType,
         //   tokenType: Token
-        //  ["loc"] = (filePath, row + 1, col + 1),
+        //  Loc = (filePath, row + 1, col + 1),
         //  ["value"] = tokenValue,
         //   tokenValue: object
-        public static Dictionary<string, object> ParseTokenAsOp(Dictionary<string, object> token)
+        public static Op ParseTokenAsOp(Token token)
         {
-            switch ((Tokens)token["type"])
+            switch ((TokenType)token.Typ)
             {
-                case Tokens.Word: // token["value"]: string
+                case TokenType.Word: // token.Value: string
                 {
-                    if (BuildInWords.TryGetValue((string)token["value"], out Operations value))
+                    if (BuildInWords.TryGetValue(token.Value.AsT1, out OpType value))
                     {
-                        return new() { ["type"] = value, ["loc"] = token["loc"] };
+                        return new() { Typ = value, Loc = token.Loc };
                     }
                     else
                     {
-                        var (file_path, row, col) = ((string, int, int))token["loc"];
+                        var (file_path, row, col) = token.Loc;
                         throw new CsorthFormatException(
-                            $"{file_path}:{row}:{col}: unknown word '{(string)token["value"]}'"
+                            $"{file_path}:{row}:{col}: unknown word '{token.Value}'"
                         );
                     }
                 }
-                case Tokens.Str:
+                case TokenType.Str:
                 {
                     return new()
                     {
-                        ["type"] = Operations.PushStr,
-                        ["value"] = token["value"],
-                        ["loc"] = token["loc"],
+                        Typ = OpType.PushStr,
+                        Value = token.Value,
+                        Loc = token.Loc,
                     };
                 }
-                case Tokens.Int: // token["value"]: int
+                case TokenType.Int: // token.Value: int
                 {
                     return new()
                     {
-                        ["type"] = Operations.PushInt,
-                        ["value"] = (ulong)(int)token["value"],
-                        ["loc"] = token["loc"],
+                        Typ = OpType.PushInt,
+                        Value = token.Value,
+                        Loc = token.Loc,
                     };
                 }
                 default:

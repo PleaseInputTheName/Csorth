@@ -11,13 +11,14 @@
             }
             foreach (var token in Lexer.LexFile(filePath))
             {
-                if (Parser.ParseTokenAsOp(token).TryGetValue("value", out var value))
+                var op = Parser.ParseTokenAsOp(token);
+                if (op.Value.HasValue)
                 {
-                    res.Add(new() { ["type"] = (Operations)Parser.ParseTokenAsOp(token)["type"], ["value"] = value });
+                    res.Add(op);
                 }
                 else
                 {
-                    res.Add(new() { ["type"] = (Operations)Parser.ParseTokenAsOp(token)["type"], ["value"] = token["value"] });
+                    res.Add(new() { Typ = op.Typ, Loc = token.Loc, Value = token.Value });
                 }
             }
             return Crossreferencer.CrossreferenceBlocks(res);

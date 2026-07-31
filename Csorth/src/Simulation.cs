@@ -11,30 +11,31 @@ namespace Csorth.src
 
         public static void SimulateProgram(ProgramType program)
         {
-            var stack = new Stack<ulong>();
+            var stack = new Stack<int>();
             var mem = new byte[StrCapacity + MemCapacity];
             int strSize = 0;
-            ulong ip = 0UL;
-            while (ip < (ulong)program.Count)
+            int ip = 0;
+            while (ip < program.Count)
             {
-                var op = program[(int)ip];
-                switch (op["type"])
+                var op = program[ip];
+                switch (op.Typ)
                 {
-                    case Operations.PushInt:
+                    case OpType.PushInt:
                     {
-                        stack.Push((ulong)op["value"]);
+                        stack.Push(op.Value!.Value.AsT0); // int;
                         ip++;
                         break;
                     }
-                    case Operations.PushStr:
+                    case OpType.PushStr:
                     {
-                        byte[] bytes = Encoding.UTF8.GetBytes((string)op["value"]);
-                        int strLength = ((string)op["value"]).Length;
-                        stack.Push((ulong)strLength);
-                        if (!op.TryGetValue("addr", out var value))
+                        byte[] bytes = Encoding.UTF8.GetBytes(op.Value!.Value.AsT1);
+                        int strLength = (op.Value.Value.AsT1).Length;
+                        stack.Push(strLength);
+                        int value = 0;
+                        if (!op.Jmp.HasValue)
                         {
                             value = strSize;
-                            op["addr"] = value;
+                            op.Jmp = value;
                             Span<byte> slice = mem.AsSpan(strSize, strLength);
                             bytes.CopyTo(slice);
                             strSize += strLength;
@@ -43,11 +44,11 @@ namespace Csorth.src
                                 throw new CsorthMemoryException("string buffer overflow");
                             }
                         }
-                        stack.Push((ulong)(int)value);
+                        stack.Push(value);
                         ip++;
                         break;
                     }
-                    case Operations.Plus:
+                    case OpType.Plus:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -55,7 +56,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Minus:
+                    case OpType.Minus:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -63,7 +64,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Shr:
+                    case OpType.Shr:
                     {
                         var count = stack.Pop();
                         var value = stack.Pop();
@@ -71,7 +72,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Shl:
+                    case OpType.Shl:
                     {
                         var count = stack.Pop();
                         var value = stack.Pop();
@@ -79,7 +80,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Bor:
+                    case OpType.Bor:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -87,7 +88,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Band:
+                    case OpType.Band:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -95,24 +96,24 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Equal:
+                    case OpType.Equal:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
-                        stack.Push(a == b ? 1UL : 0UL);
+                        stack.Push(a == b ? 1 : 0);
                         ip++;
                         break;
                     }
-                    case Operations.If:
+                    case OpType.If:
                     {
                         var a = stack.Pop();
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.ContainsKey("value"),
+                                op.Value != null,
                                 "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = (ulong)op["value"];
+                            ip = op.Value.Value.AsT0; // int;
                         }
                         else
                         {
@@ -120,32 +121,32 @@ namespace Csorth.src
                         }
                         break;
                     }
-                    case Operations.Else:
+                    case OpType.Else:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = (ulong)op["value"];
+                        ip = op.Value.Value.AsT0; // int;
                         break;
                     }
-                    case Operations.End:
+                    case OpType.End:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = (ulong)op["value"];
+                        ip = op.Value.Value.AsT0; // int;
                         break;
                     }
-                    case Operations.Dump:
+                    case OpType.Dump:
                     {
                         var a = stack.Pop();
                         Console.WriteLine(a);
                         ip++;
                         break;
                     }
-                    case Operations.Dup:
+                    case OpType.Dup:
                     {
                         var a = stack.Pop();
                         stack.Push(a);
@@ -153,39 +154,39 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Gt:
+                    case OpType.Gt:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
-                        stack.Push(a < b ? 1UL : 0UL);
+                        stack.Push(a < b ? 1 : 0);
                         ip++;
                         break;
                     }
-                    case Operations.Lt:
+                    case OpType.Lt:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
-                        stack.Push(a > b ? 1UL : 0UL);
+                        stack.Push(a > b ? 1 : 0);
                         ip++;
                         break;
                     }
-                    case Operations.Ge:
+                    case OpType.Ge:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
-                        stack.Push(a <= b ? 1UL : 0UL);
+                        stack.Push(a <= b ? 1 : 0);
                         ip++;
                         break;
                     }
-                    case Operations.Le:
+                    case OpType.Le:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
-                        stack.Push(a >= b ? 1UL : 0UL);
+                        stack.Push(a >= b ? 1 : 0);
                         ip++;
                         break;
                     }
-                    case Operations.Swap:
+                    case OpType.Swap:
                     {
                         var a = stack.Pop();
                         var b = stack.Pop();
@@ -194,13 +195,13 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Drop:
+                    case OpType.Drop:
                     {
                         stack.Pop();
                         ip++;
                         break;
                     }
-                    case Operations.Over:
+                    case OpType.Over:
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
@@ -210,21 +211,21 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.While:
+                    case OpType.While:
                     {
                         ip++;
                         break;
                     }
-                    case Operations.Do:
+                    case OpType.Do:
                     {
                         var a = stack.Pop();
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.ContainsKey("value"),
+                                op.Value != null,
                                 "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = (ulong)op["value"];
+                            ip = op.Value.Value.AsT0; // int;
                         }
                         else
                         {
@@ -232,13 +233,13 @@ namespace Csorth.src
                         }
                         break;
                     }
-                    case Operations.Mem:
+                    case OpType.Mem:
                     {
                         stack.Push(StrCapacity); // offset is StrCapacity + 0, it pointer to the first of mem
                         ip++;
                         break;
                     }
-                    case Operations.Load:
+                    case OpType.Load:
                     {
                         var addr = stack.Pop();
                         var addrByte = mem[addr];
@@ -246,7 +247,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Store:
+                    case OpType.Store:
                     {
                         var value = stack.Pop();
                         var addr = stack.Pop();
@@ -254,14 +255,14 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Write:
+                    case OpType.Write:
                     {
                         /* for string:
                          *  push string:
                          *   push strLength ->
                          *   push strAddr ->
                          *   push fd (need to write down)
-                         * 
+                         *
                          *  when need writing:
                          *   pop fd
                          *   pop strAddr
@@ -282,7 +283,7 @@ namespace Csorth.src
                         ip++;
                         break;
                     }
-                    case Operations.Dup2:
+                    case OpType.Dup2:
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();

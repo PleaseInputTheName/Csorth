@@ -71,37 +71,37 @@ namespace Csorth.src
                     stack.capacity = STACK_INIT_SIZE;
                 """
             );
-            ulong ip = 0UL;
-            for (; ip < (ulong)program.Count; ip++)
+            int ip = 0;
+            for (; ip < program.Count; ip++)
             {
-                var op = program[(int)ip];
+                var op = program[ip];
                 outFile.WriteLine($"addr_{ip}:");
-                switch (op["type"])
+                switch (op.Typ)
                 {
-                    case Operations.PushInt:
+                    case OpType.PushInt:
                     {
                         outFile.WriteLine(
                             $"""
-                                // -- push int {(ulong)op["value"]} --
-                                push({(ulong)op["value"]}); 
+                                // -- push int {op.Value!.Value.AsT0} --
+                                push({op.Value.Value.AsT0});
                             """
                         );
                         break;
                     }
-                    case Operations.PushStr:
+                    case OpType.PushStr:
                     {
                         outFile.WriteLine(
                             $"""
                                 // -- push str --
-                                push({((string)op["value"]).Length});
+                                push({(op.Value!.Value.AsT1).Length});
                                 extern const unsigned char str_{strs.Count}[];
                                 push((uintptr_t)str_{strs.Count});
                             """
                         );
-                        strs.Add((string)op["value"]);
+                        strs.Add(op.Value.Value.AsT1);
                         break;
                     }
-                    case Operations.Plus:
+                    case OpType.Plus:
                     {
                         outFile.WriteLine(
                             """
@@ -115,7 +115,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Minus:
+                    case OpType.Minus:
                     {
                         outFile.WriteLine(
                             """
@@ -129,7 +129,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Shr:
+                    case OpType.Shr:
                     {
                         outFile.WriteLine(
                             """
@@ -143,7 +143,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Shl:
+                    case OpType.Shl:
                     {
                         outFile.WriteLine(
                             """
@@ -157,7 +157,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Bor:
+                    case OpType.Bor:
                     {
                         outFile.WriteLine(
                             """
@@ -171,7 +171,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Band:
+                    case OpType.Band:
                     {
                         outFile.WriteLine(
                             """
@@ -185,7 +185,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Dump:
+                    case OpType.Dump:
                     {
                         outFile.WriteLine(
                             """
@@ -195,7 +195,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Equal:
+                    case OpType.Equal:
                     {
                         outFile.WriteLine(
                             """
@@ -209,50 +209,50 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.If:
+                    case OpType.If:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- if --
                                 if (!pop()) {
-                                    goto addr_{{(ulong)op["value"]}};
+                                    goto addr_{{op.Value.Value.AsT0}};
                                 }
                             """
                         );
                         break;
                     }
-                    case Operations.Else:
+                    case OpType.Else:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $"""
                                 // -- else --
-                                goto addr_{(ulong)op["value"]};
+                                goto addr_{op.Value.Value.AsT0};
                             """
                         );
                         break;
                     }
-                    case Operations.End:
+                    case OpType.End:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine("    // -- end --");
-                        if (ip + 1 != (ulong)op["value"])
+                        if (ip + 1 != op.Value.Value.AsT0)
                         {
-                            outFile.WriteLine($"    goto addr_{(ulong)op["value"]};");
+                            outFile.WriteLine($"    goto addr_{op.Value.Value.AsT0};");
                         }
                         break;
                     }
-                    case Operations.Dup:
+                    case OpType.Dup:
                     {
                         outFile.WriteLine(
                             """
@@ -262,7 +262,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Gt:
+                    case OpType.Gt:
                     {
                         outFile.WriteLine(
                             """
@@ -276,7 +276,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Lt:
+                    case OpType.Lt:
                     {
                         outFile.WriteLine(
                             """
@@ -290,7 +290,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Ge:
+                    case OpType.Ge:
                     {
                         outFile.WriteLine(
                             """
@@ -304,7 +304,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Le:
+                    case OpType.Le:
                     {
                         outFile.WriteLine(
                             """
@@ -318,7 +318,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Swap:
+                    case OpType.Swap:
                     {
                         outFile.WriteLine(
                             """
@@ -332,7 +332,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Drop:
+                    case OpType.Drop:
                     {
                         outFile.WriteLine(
                             """
@@ -342,7 +342,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Over:
+                    case OpType.Over:
                     {
                         outFile.WriteLine(
                             """
@@ -352,28 +352,28 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.While:
+                    case OpType.While:
                     {
                         outFile.WriteLine("    // -- while --");
                         break;
                     }
-                    case Operations.Do:
+                    case OpType.Do:
                     {
                         Debug.Assert(
-                            op.ContainsKey("value"),
+                            op.Value != null,
                             "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- do --
                                 if (!pop()) {
-                                    goto addr_{{(ulong)op["value"]}};
+                                    goto addr_{{op.Value.Value.AsT0}};
                                 }
                             """
                         );
                         break;
                     }
-                    case Operations.Mem:
+                    case OpType.Mem:
                     {
                         outFile.WriteLine(
                             $"""
@@ -383,7 +383,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Load:
+                    case OpType.Load:
                     {
                         outFile.WriteLine(
                             """
@@ -397,7 +397,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Store:
+                    case OpType.Store:
                     {
                         outFile.WriteLine(
                             """
@@ -411,7 +411,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Write:
+                    case OpType.Write:
                     {
                         outFile.WriteLine(
                             $$"""
@@ -426,7 +426,7 @@ namespace Csorth.src
                         );
                         break;
                     }
-                    case Operations.Dup2:
+                    case OpType.Dup2:
                     {
                         outFile.WriteLine(
                             """
@@ -462,7 +462,11 @@ namespace Csorth.src
 
                 """
             );
-            // strings
+            /* strings
+             * example:
+             *  "hello, world":
+             *   const unsigned char str_0[] = {0x68, 0x65, 0x6c, 0x6c, 0x6f, 0x20, 0x77, 0x6f, 0x72, 0x6c, 0x64};
+             */
             foreach (var (str, index) in strs.Select((s, i) => (s, i)))
             {
                 outFile.WriteLine(

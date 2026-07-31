@@ -4,57 +4,51 @@ namespace Csorth.src
 {
     public static class Crossreferencer
     {
-        public static ProgramType CrossreferenceBlocks(
-            ProgramType program
-        )
+        public static ProgramType CrossreferenceBlocks(ProgramType program)
         {
-            var stack = new Stack<ulong>();
-            for (ulong ip = 0; ip < (ulong)program.Count; ip++)
+            var stack = new Stack<int>();
+            for (int ip = 0; ip < program.Count; ip++)
             {
-                var op = program[(int)ip];
-                switch (op["type"])
+                var op = program[ip];
+                switch (op.Typ)
                 {
-                    case Operations.If:
+                    case OpType.If:
                     {
                         stack.Push(ip);
                         break;
                     }
-                    case Operations.Else:
+                    case OpType.Else:
                     {
                         var ifIp = stack.Pop();
-                        if ((Operations)program[(int)ifIp]["type"] != Operations.If)
+                        if (program[ifIp].Typ != OpType.If)
                         {
                             throw new CsorthFormatException(
                                 "'else' can only be used in 'if'-blocks"
                             );
                         }
-                        program[(int)ifIp] = new()
-                        {
-                            ["type"] = Operations.If,
-                            ["value"] = ip + 1,
-                        };
+                        program[ifIp] = program[ip] with { Typ = OpType.If, Value = ip + 1 };
                         stack.Push(ip);
                         break;
                     }
-                    case Operations.End:
+                    case OpType.End:
                     {
                         var blockIp = stack.Pop();
-                        switch (program[(int)blockIp]["type"])
+                        switch (program[blockIp].Typ)
                         {
-                            case Operations.If:
-                            case Operations.Else:
-                                program[(int)blockIp] = new() { ["type"] = (Operations)program[(int)blockIp]["type"], ["value"] = ip };
-                                program[(int)ip] = new() { ["type"] = program[(int)blockIp]["type"], ["value"] = ip + 1 };
+                            case OpType.If:
+                            case OpType.Else:
+                                program[blockIp] = program[blockIp] with { Value = ip };
+                                program[ip] = program[ip] with { Typ = program[blockIp].Typ, Value = ip + 1 };
                                 break;
-                            case Operations.Do:
-                                if (!program[(int)blockIp].TryGetValue("value", out _))
+                            case OpType.Do:
+                                if (program[blockIp].Value is null)
                                 {
                                     throw new CsorthFormatException(
                                         "the argument after do should not be null"
                                     );
                                 }
-                                program[(int)ip] = new() { ["type"] = Operations.End, ["value"] = program[(int)blockIp]["value"] };
-                                program[(int)blockIp] = new() { ["type"] = Operations.Do, ["value"] = ip + 1 };
+                                program[ip] = program[ip] with { Typ = OpType.End, Value = program[blockIp].Value };
+                                program[blockIp] = program[blockIp] with { Typ = OpType.Do, Value = ip + 1 };
                                 break;
                             default:
                                 throw new CsorthFormatException(
@@ -63,15 +57,15 @@ namespace Csorth.src
                         }
                         break;
                     }
-                    case Operations.While:
+                    case OpType.While:
                     {
                         stack.Push(ip);
                         break;
                     }
-                    case Operations.Do:
+                    case OpType.Do:
                     {
                         var whileIp = stack.Pop();
-                        program[(int)ip] = new() { ["type"] = Operations.Do, ["value"] = whileIp };
+                        program[ip] = program[ip] with { Typ = OpType.Do, Value = whileIp };
                         stack.Push(ip);
                         break;
                     }

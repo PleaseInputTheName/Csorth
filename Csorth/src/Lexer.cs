@@ -1,11 +1,12 @@
 ﻿using Csorth.src.CsorthExceptions;
+using OneOf;
 using System.Text.RegularExpressions;
 
 namespace Csorth.src
 {
     public static class Lexer
     {
-        public static IEnumerable<Dictionary<string, object>> LexFile(string filePath)
+        public static IEnumerable<Token> LexFile(string filePath)
         {
             foreach (
                 var (line, row) in File.ReadLines(filePath).Select((str, index) => (str, index))
@@ -16,17 +17,12 @@ namespace Csorth.src
                 // col: int
                 foreach (var ((tokenType, tokenValue), col) in LexLine(line.Split("//")[0]))
                 {
-                    yield return new()
-                    {
-                        ["type"] = tokenType,
-                        ["loc"] = (filePath, row + 1, col + 1),
-                        ["value"] = tokenValue,
-                    };
+                    yield return new() { Typ = tokenType, Loc = (filePath, row + 1, col + 1), Value = tokenValue };
                 }
             }
         }
 
-        private static IEnumerable<((Tokens token, object), int col)> LexLine(string line)
+        private static IEnumerable<((TokenType token, OneOf<int, string>), int col)> LexLine(string line)
         {
             var col = FindCol(line, 0, x => !char.IsWhiteSpace(x));
             while (col < line.Length)
@@ -42,7 +38,7 @@ namespace Csorth.src
                         );
                     }
                     string textOfToken = line[(col + 1)..colEnd];
-                    yield return ((Tokens.Str, Regex.Unescape(textOfToken)), col);
+                    yield return ((TokenType.Str, Regex.Unescape(textOfToken)), col);
                     col = FindCol(line, colEnd + 1, x => !char.IsWhiteSpace(x));
                 }
                 else
@@ -51,11 +47,11 @@ namespace Csorth.src
                     string textOfToken = line[col..colEnd];
                     if (int.TryParse(textOfToken, out var result))
                     {
-                        yield return ((Tokens.Int, result), col);
+                        yield return ((TokenType.Int, result), col);
                     }
                     else
                     {
-                        yield return ((Tokens.Word, textOfToken), col);
+                        yield return ((TokenType.Word, textOfToken), col);
                     }
                     col = FindCol(line, colEnd, x => !char.IsWhiteSpace(x));
                 }

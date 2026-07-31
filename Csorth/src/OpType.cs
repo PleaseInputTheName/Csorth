@@ -1,31 +1,39 @@
 ﻿namespace Csorth.src
 {
-    public enum Operations
+    public enum OpType
     {
         PushInt,
         PushStr,
+
+        // calculate
         Plus,
         Minus,
+        Gt,
+        Lt,
+        Ge,
+        Le,
         Shr,
         Shl,
         Bor,
         Band,
         Equal,
         Dump,
+
+        // condition control statement
         If,
         End,
         Else,
+        While,
+        Do,
+
+        // stack
         Dup,
         Dup2,
-        Gt,
-        Lt,
-        Ge,
-        Le,
         Swap,
         Drop,
         Over,
-        While,
-        Do,
+
+        // memory
         Mem,
         Load,
         Store,

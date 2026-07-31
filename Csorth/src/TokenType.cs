@@ -1,6 +1,6 @@
 ﻿namespace Csorth.src
 {
-    public enum Tokens
+    public enum TokenType
     {
         Word,
         Int,
