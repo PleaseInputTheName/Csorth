@@ -1,4 +1,4 @@
-﻿namespace Csorth.src
+﻿namespace Csorth.src.Types
 {
     public enum OpType
     {
@@ -25,6 +25,7 @@
         Else,
         While,
         Do,
+        Macro,
 
         // stack
         Dup,

@@ -1,11 +1,11 @@
 ﻿/* Csorth
  *
- * Program is a list of Ops.
+ * Program is a list of Tokens.
  * Op is a dict with the following possible fields:
  *  type - the type of Op, one of PushInt, Plus, Minus, etc., defined bellow.
  *  loc - location of the Op within a file. It's a tuple of 3 elements: (filePath, row, col). 'row' and 'col' are 1-based indices.
  *  value - optional field. Exists only for PushInt. Contains the value taht need to be pushed onto the stack.
- *  jmp - optional field. Exists only for block Ops like 'if', 'else', 'while', etc. Contains an index of an Op within the Program that the execution has to jump to depending on the circumstantces. In case of 'if', it's the place of 'else' branch. In case of 'else', it's the end of the construction, etc. The field is created suring CrossreferenceBlocks() step.
+ *  jmp - optional field. Exists only for block Tokens like 'if', 'else', 'while', etc. Contains an index of an Op within the Program that the execution has to jump to depending on the circumstantces. In case of 'if', it's the place of 'else' branch. In case of 'else', it's the end of the construction, etc. The field is created suring CrossreferenceBlocks() step.
  *
  * Token is a dict with the following possible fields:
  *  type - type of the Token. One of Word, Int, etc. difined below.
@@ -21,9 +21,10 @@
  */
 
 global using Loc = (string filePath, int row, int col);
-global using ProgramType = System.Collections.Generic.List<Csorth.src.Op>;
-
+global using ProgramType = System.Collections.Generic.List<Csorth.src.Types.Op>;
+using Csorth.src.Commands;
 using Csorth.src.CsorthExceptions;
+using Csorth.src.Services;
 using DotNetCampus.Cli;
 using DotNetCampus.Cli.Exceptions;
 using System.Diagnostics;
@@ -119,12 +120,7 @@ namespace Csorth.src
                 Console.WriteLine(e.Message);
                 return 1;
             }
-            catch (FormatException e)
-            {
-                Console.WriteLine(e.Message);
-                return 1;
-            }
-            catch (CsorthFormatException e)
+            catch (CsorthSyntaxException e)
             {
                 Console.WriteLine(e.Message);
                 return 1;

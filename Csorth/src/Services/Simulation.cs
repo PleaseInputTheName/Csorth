@@ -1,8 +1,9 @@
 ﻿using Csorth.src.CsorthExceptions;
+using Csorth.src.Types;
 using System.Diagnostics;
 using System.Text;
 
-namespace Csorth.src
+namespace Csorth.src.Services
 {
     public static class Simulation
     {
@@ -138,6 +139,12 @@ namespace Csorth.src
                         );
                         ip = op.Value.Value.AsT0; // int;
                         break;
+                    }
+                    case OpType.Macro:
+                    {
+                        throw new UnreachableException(
+                            "all of the macro definition should have been elimenated in CrossreferenceBlocks()"
+                        );
                     }
                     case OpType.Dump:
                     {

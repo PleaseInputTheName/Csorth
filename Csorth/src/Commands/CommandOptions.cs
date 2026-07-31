@@ -1,6 +1,6 @@
 ﻿using DotNetCampus.Cli.Compiler;
 
-namespace Csorth.src
+namespace Csorth.src.Commands
 {
     public class CommandOptions
     {

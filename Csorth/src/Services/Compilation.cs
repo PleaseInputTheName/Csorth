@@ -1,7 +1,8 @@
-﻿using System.Diagnostics;
+﻿using Csorth.src.Types;
+using System.Diagnostics;
 using System.Text;
 
-namespace Csorth.src
+namespace Csorth.src.Services
 {
     public static class Compilation
     {
@@ -209,6 +210,27 @@ namespace Csorth.src
                         );
                         break;
                     }
+                    case OpType.While:
+                    {
+                        outFile.WriteLine("    // -- while --");
+                        break;
+                    }
+                    case OpType.Do:
+                    {
+                        Debug.Assert(
+                            op.Value != null,
+                            "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
+                        );
+                        outFile.WriteLine(
+                            $$"""
+                                // -- do --
+                                if (!pop()) {
+                                    goto addr_{{op.Value.Value.AsT0}};
+                                }
+                            """
+                        );
+                        break;
+                    }
                     case OpType.If:
                     {
                         Debug.Assert(
@@ -251,6 +273,12 @@ namespace Csorth.src
                             outFile.WriteLine($"    goto addr_{op.Value.Value.AsT0};");
                         }
                         break;
+                    }
+                    case OpType.Macro:
+                    {
+                        throw new UnreachableException(
+                            "all of the macro definition should have been elimenated in CrossreferenceBlocks()"
+                        );
                     }
                     case OpType.Dup:
                     {
@@ -348,27 +376,6 @@ namespace Csorth.src
                             """
                                 // -- over --
                                 push((uint64_t)stack.data[rsp - 2]);
-                            """
-                        );
-                        break;
-                    }
-                    case OpType.While:
-                    {
-                        outFile.WriteLine("    // -- while --");
-                        break;
-                    }
-                    case OpType.Do:
-                    {
-                        Debug.Assert(
-                            op.Value != null,
-                            "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
-                        );
-                        outFile.WriteLine(
-                            $$"""
-                                // -- do --
-                                if (!pop()) {
-                                    goto addr_{{op.Value.Value.AsT0}};
-                                }
                             """
                         );
                         break;

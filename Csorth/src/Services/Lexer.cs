@@ -1,8 +1,9 @@
 ﻿using Csorth.src.CsorthExceptions;
+using Csorth.src.Types;
 using OneOf;
 using System.Text.RegularExpressions;
 
-namespace Csorth.src
+namespace Csorth.src.Services
 {
     public static class Lexer
     {
@@ -33,7 +34,7 @@ namespace Csorth.src
                     // TODO report the errors for unclosed string
                     if (line[colEnd] != '"')
                     {
-                        throw new CsorthFormatException(
+                        throw new CsorthSyntaxException(
                             "could not find  '\"' to finish the first '\"'"
                         );
                     }

@@ -1,6 +1,6 @@
 ﻿using OneOf;
 
-namespace Csorth.src
+namespace Csorth.src.Types
 {
     public record class Token
     {
