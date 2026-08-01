@@ -42,6 +42,17 @@ push b
 push a
 push a
 ```
+- include - include other files to current file
+```Csorth
+// stdio.csorth
+macro print
+    1 write
+end
+
+// helloworld.csorth
+include "stdio.csorth"
+"Hello, world!\n" print
+```
 
 ### Macros
 
