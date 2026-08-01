@@ -111,10 +111,10 @@ namespace Csorth.src.Services
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.Value != null,
+                                op.Jmp != null,
                                 "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = op.Value.Value.AsT0; // int;
+                            ip = op.Jmp.Value; // int;
                         }
                         else
                         {
@@ -125,19 +125,19 @@ namespace Csorth.src.Services
                     case OpType.Else:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = op.Value.Value.AsT0; // int;
+                        ip = op.Jmp.Value; // int
                         break;
                     }
                     case OpType.End:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                         );
-                        ip = op.Value.Value.AsT0; // int;
+                        ip = op.Jmp.Value; // int
                         break;
                     }
                     case OpType.Macro:
@@ -229,10 +229,10 @@ namespace Csorth.src.Services
                         if (a == 0)
                         {
                             Debug.Assert(
-                                op.Value != null,
+                                op.Jmp != null,
                                 "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to simulate it"
                             );
-                            ip = op.Value.Value.AsT0; // int;
+                            ip = op.Jmp.Value; // int;
                         }
                         else
                         {
@@ -301,10 +301,8 @@ namespace Csorth.src.Services
                         ip++;
                         break;
                     }
-#if DEBUG
                     default:
                         throw new UnreachableException();
-#endif
                 }
             }
         }

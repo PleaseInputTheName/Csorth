@@ -218,14 +218,14 @@ namespace Csorth.src.Services
                     case OpType.Do:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'do' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- do --
                                 if (!pop()) {
-                                    goto addr_{{op.Value.Value.AsT0}};
+                                    goto addr_{{op.Jmp}};
                                 }
                             """
                         );
@@ -234,14 +234,14 @@ namespace Csorth.src.Services
                     case OpType.If:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'if' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $$"""
                                 // -- if --
                                 if (!pop()) {
-                                    goto addr_{{op.Value.Value.AsT0}};
+                                    goto addr_{{op.Jmp}};
                                 }
                             """
                         );
@@ -250,13 +250,13 @@ namespace Csorth.src.Services
                     case OpType.Else:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'else' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine(
                             $"""
                                 // -- else --
-                                goto addr_{op.Value.Value.AsT0};
+                                goto addr_{op.Jmp};
                             """
                         );
                         break;
@@ -264,13 +264,13 @@ namespace Csorth.src.Services
                     case OpType.End:
                     {
                         Debug.Assert(
-                            op.Value != null,
+                            op.Jmp != null,
                             "'end' instruction does not have a reference to the end of its block. Pleace call CrossreferenceBlocks() on the program before trying to compile it"
                         );
                         outFile.WriteLine("    // -- end --");
-                        if (ip + 1 != op.Value.Value.AsT0)
+                        if (ip + 1 != op.Jmp)
                         {
-                            outFile.WriteLine($"    goto addr_{op.Value.Value.AsT0};");
+                            outFile.WriteLine($"    goto addr_{op.Jmp};");
                         }
                         break;
                     }
@@ -448,10 +448,8 @@ namespace Csorth.src.Services
                         );
                         break;
                     }
-#if DEBUG
                     default:
                         throw new UnreachableException();
-#endif
                 }
             }
             // destroy and exit

@@ -125,6 +125,11 @@ namespace Csorth.src
                 Console.WriteLine(e.Message);
                 return 1;
             }
+            catch (CsorthBufferException e)
+            {
+                Console.WriteLine(e.Message);
+                return 1;
+            }
 
             switch (options.Mode)
             {
