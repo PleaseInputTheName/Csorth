@@ -274,6 +274,12 @@ namespace Csorth.src.Services
                         }
                         break;
                     }
+                    case OpType.Include:
+                    {
+                        throw new UnreachableException(
+                            "all of the file includes should have been elimenated in CrossreferenceBlocks()"
+                        );
+                    }
                     case OpType.Macro:
                     {
                         throw new UnreachableException(

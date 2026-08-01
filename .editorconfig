@@ -1,0 +1,8 @@
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_max_line_length = 120
+# C# files should always end with a newline
+csharp_insert_final_newline = true
+# no indentation for case contents when the case is a block, as it is not the default in C#
+csharp_indent_case_contents_when_block = false

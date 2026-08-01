@@ -30,7 +30,7 @@ namespace Csorth.src.Services
                     case OpType.PushStr:
                     {
                         byte[] bytes = Encoding.UTF8.GetBytes(op.Value!.Value.AsT1);
-                        int strLength = (op.Value.Value.AsT1).Length;
+                        int strLength = op.Value.Value.AsT1.Length;
                         stack.Push(strLength);
                         int value = 0;
                         if (!op.Jmp.HasValue)
@@ -139,6 +139,12 @@ namespace Csorth.src.Services
                         );
                         ip = op.Jmp.Value; // int
                         break;
+                    }
+                    case OpType.Include:
+                    {
+                        throw new UnreachableException(
+                            "all of the file includes should have been elimenated in CrossreferenceBlocks()"
+                        );
                     }
                     case OpType.Macro:
                     {

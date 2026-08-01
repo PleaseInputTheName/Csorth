@@ -26,6 +26,7 @@
         While,
         Do,
         Macro,
+        Include,
 
         // stack
         Dup,
