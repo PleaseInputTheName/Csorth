@@ -130,6 +130,34 @@ namespace Csorth.src.Services
                         );
                         break;
                     }
+                    case OpType.Mul:
+                    {
+                        outFile.WriteLine(
+                            """
+                                // -- mul --
+                                {
+                                    uint64_t a = pop();
+                                    uint64_t b = pop();
+                                    push(a * b);
+                                }
+                            """
+                        );
+                        break;
+                    }
+                    case OpType.Mod:
+                    {
+                        outFile.WriteLine(
+                            """
+                                // -- mod --
+                                {
+                                    uint64_t a = pop();
+                                    uint64_t b = pop();
+                                    push(b % a);
+                                }
+                            """
+                        );
+                        break;
+                    }
                     case OpType.Shr:
                     {
                         outFile.WriteLine(
@@ -347,6 +375,20 @@ namespace Csorth.src.Services
                                     uint64_t a = pop();
                                     uint64_t b = pop();
                                     push(b <= a ? 1ULL : 0ULL);
+                                }
+                            """
+                        );
+                        break;
+                    }
+                    case OpType.Ne:
+                    {
+                        outFile.WriteLine(
+                            """
+                                // -- ne --
+                                {
+                                    uint64_t a = pop();
+                                    uint64_t b = pop();
+                                    push(b != a ? 1ULL : 0ULL);
                                 }
                             """
                         );

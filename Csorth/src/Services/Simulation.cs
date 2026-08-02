@@ -65,6 +65,22 @@ namespace Csorth.src.Services
                         ip++;
                         break;
                     }
+                    case OpType.Mul:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a * b);
+                        ip++;
+                        break;
+                    }
+                    case OpType.Mod:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(b % a);
+                        ip++; 
+                        break;
+                    }
                     case OpType.Shr:
                     {
                         var count = stack.Pop();
@@ -197,6 +213,13 @@ namespace Csorth.src.Services
                         var b = stack.Pop();
                         stack.Push(a >= b ? 1 : 0);
                         ip++;
+                        break;
+                    }
+                    case OpType.Ne:
+                    {
+                        var a = stack.Pop();
+                        var b = stack.Pop();
+                        stack.Push(a != b ? 1 : 0);
                         break;
                     }
                     case OpType.Swap:

@@ -8,10 +8,13 @@
         // calculate
         Plus,
         Minus,
+        Mod,
+        Mul,
         Gt,
         Lt,
         Ge,
         Le,
+        Ne,
         Shr,
         Shl,
         Bor,

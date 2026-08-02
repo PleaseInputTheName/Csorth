@@ -12,11 +12,14 @@ namespace Csorth.src.Services
             // calculate
             ["+"] = OpType.Plus,
             ["-"] = OpType.Minus,
+            ["*"] = OpType.Mul,
+            ["mod"] = OpType.Mod,
             ["="] = OpType.Equal,
             [">"] = OpType.Gt,
             ["<"] = OpType.Lt,
             [">="] = OpType.Ge,
             ["<="] = OpType.Le,
+            ["!="] = OpType.Ne,
             ["shr"] = OpType.Shr,
             ["shl"] = OpType.Shl,
             ["bor"] = OpType.Bor,
@@ -46,6 +49,7 @@ namespace Csorth.src.Services
         // compile tokens to program
         public static ProgramType CrossreferenceBlocks(List<Token> tokens)
         {
+            // set the max size of tokens
             const int TokenBufferSize = 1000;
             var stack = new Stack<int>();
             var program = new ProgramType();
