@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Csorth.src.Services
+namespace Csorth.src.Core
 {
     public static class Compilation
     {

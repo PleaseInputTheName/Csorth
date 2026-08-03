@@ -43,6 +43,5 @@
         Load,
         Store,
         Write,
-        Count,
     }
 }

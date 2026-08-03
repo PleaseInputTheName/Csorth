@@ -6,6 +6,6 @@ namespace Csorth.src.Types
     {
         public TokenType Typ { get; set; }
         public Loc Loc { get; set; }
-        public OneOf<int, string> Value { get; set; }
+        public OneOf<int, string, char> Value { get; set; }
     }
 }

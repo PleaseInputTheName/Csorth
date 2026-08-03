@@ -5,6 +5,6 @@
         Word,
         Int,
         Str,
-        Count,
+        Char,
     }
 }

@@ -24,7 +24,7 @@ global using Loc = (string filePath, int row, int col);
 global using ProgramType = System.Collections.Generic.List<Csorth.src.Types.Op>;
 using Csorth.src.Commands;
 using Csorth.src.CsorthExceptions;
-using Csorth.src.Services;
+using Csorth.src.Core;
 using DotNetCampus.Cli;
 using DotNetCampus.Cli.Exceptions;
 using System.Diagnostics;

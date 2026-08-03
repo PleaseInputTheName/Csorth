@@ -1,4 +1,4 @@
-﻿namespace Csorth.src.Services
+﻿namespace Csorth.src.Core
 {
     public static class Loader
     {

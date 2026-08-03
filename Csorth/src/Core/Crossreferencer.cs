@@ -3,48 +3,11 @@ using Csorth.src.Extensions;
 using Csorth.src.Types;
 using System.Diagnostics;
 
-namespace Csorth.src.Services
+namespace Csorth.src.Core
 {
     public static class Crossreferencer
     {
-        static readonly Dictionary<string, OpType> BuildInWords = new()
-        {
-            // calculate
-            ["+"] = OpType.Plus,
-            ["-"] = OpType.Minus,
-            ["*"] = OpType.Mul,
-            ["mod"] = OpType.Mod,
-            ["="] = OpType.Equal,
-            [">"] = OpType.Gt,
-            ["<"] = OpType.Lt,
-            [">="] = OpType.Ge,
-            ["<="] = OpType.Le,
-            ["!="] = OpType.Ne,
-            ["shr"] = OpType.Shr,
-            ["shl"] = OpType.Shl,
-            ["bor"] = OpType.Bor,
-            ["band"] = OpType.Band,
-            // condition control statement
-            ["if"] = OpType.If,
-            ["else"] = OpType.Else,
-            ["end"] = OpType.End,
-            ["while"] = OpType.While,
-            ["do"] = OpType.Do,
-            ["macro"] = OpType.Macro,
-            ["include"] = OpType.Include,
-            // stack
-            ["dup"] = OpType.Dup,
-            ["2dup"] = OpType.Dup2,
-            ["swap"] = OpType.Swap,
-            ["drop"] = OpType.Drop,
-            ["over"] = OpType.Over,
-            // memory
-            ["mem"] = OpType.Mem,
-            ["."] = OpType.Store,
-            [","] = OpType.Load,
-            ["dump"] = OpType.Dump,
-            ["write"] = OpType.Write,
-        };
+
 
         // compile tokens to program
         public static ProgramType CrossreferenceBlocks(List<Token> tokens)
@@ -73,7 +36,7 @@ namespace Csorth.src.Services
                     {
                         case TokenType.Word: // token.Value: string
                         {
-                            if (BuildInWords.TryGetValue(token.Value.AsT1, out OpType value))
+                            if (Constants.BuildInWords.TryGetValue(token.Value.AsT1, out OpType value))
                             {
                                 op = new() { Typ = value, Loc = token.Loc };
                             }
@@ -96,7 +59,7 @@ namespace Csorth.src.Services
                             op = new()
                             {
                                 Typ = OpType.PushInt,
-                                Value = token.Value,
+                                Value = token.Value.AsT0,
                                 Loc = token.Loc,
                             };
                             break;
@@ -106,7 +69,17 @@ namespace Csorth.src.Services
                             op = new()
                             {
                                 Typ = OpType.PushStr,
-                                Value = token.Value,
+                                Value = token.Value.AsT1,
+                                Loc = token.Loc,
+                            };
+                            break;
+                        }
+                        case TokenType.Char:
+                        {
+                            op = new()
+                            {
+                                Typ = OpType.PushInt,
+                                Value = (int)token.Value.AsT2,
                                 Loc = token.Loc,
                             };
                             break;
@@ -255,7 +228,7 @@ namespace Csorth.src.Services
                                 );
                             }
                             // check the name if is in Built-in Words
-                            if (BuildInWords.ContainsKey(token.Value.AsT1))
+                            if (Constants.BuildInWords.ContainsKey(token.Value.AsT1))
                             {
                                 throw new CsorthSyntaxException(
                                     $"ERROR: redifinition of a built-in word '{token.Value.AsT1}'".FormatWithLoc(token.Loc)

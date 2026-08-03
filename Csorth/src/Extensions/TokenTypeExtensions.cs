@@ -15,10 +15,12 @@ namespace Csorth.src.Extensions
                     return "integer";
                 case TokenType.Str:
                     return "string";
-#if DEBUG
+                case TokenType.Char:
+                {
+                    return "character";
+                }
                 default:
                     throw new UnreachableException();
-#endif
             }
         }
     }
